@@ -1,0 +1,2 @@
+# Keep every file exactly as built (the service worker checks SHA-256)
+* -text
