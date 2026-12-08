@@ -69,7 +69,7 @@
 	}
 	//#endregion
 	//#region web/src/sw/sw.ts
-	const BUILD = "636a60e635256285";
+	const BUILD = "219389495828e12a";
 	const CACHE_PREFIX = "solversscope-build-";
 	const SCOPE = new URL(self.registration.scope);
 	const BASE_PATH = SCOPE.pathname.endsWith("/") ? SCOPE.pathname : SCOPE.pathname + "/";
@@ -195,7 +195,7 @@
 	}
 	async function downloadVerified(file) {
 		const url = BASE_PATH + encodePath(file.path);
-		const attempts = [[url, "no-cache"], [url + "?v=636a60e635256285", "reload"]];
+		const attempts = [[url, "no-cache"], [url + "?v=219389495828e12a", "reload"]];
 		for (const [target, cacheMode] of attempts) try {
 			const response = await fetch(target, {
 				cache: cacheMode,
@@ -205,10 +205,10 @@
 			const body = await response.arrayBuffer();
 			if (body.byteLength === file.size && await sha256Prefix(body) === file.hash) return storedResponse(body, file.path, response.headers.get("Content-Type"));
 		} catch {}
-		throw new Error("Could not download " + file.path + " for build 636a60e635256285");
+		throw new Error("Could not download " + file.path + " for build 219389495828e12a");
 	}
 	async function fetchManifest() {
-		const response = await fetch(BASE_PATH + "build-manifest.json?v=636a60e635256285", {
+		const response = await fetch(BASE_PATH + "build-manifest.json?v=219389495828e12a", {
 			cache: "no-store",
 			credentials: "same-origin"
 		});

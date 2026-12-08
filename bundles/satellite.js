@@ -4,8 +4,8 @@
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
 import { p as htmlEncode } from "./chunk/util-BgHlotQN.js";
-import { _ as DriveSimRenderer, a as StatisticsRenderer, b as Field3dRenderer, c as MultiFieldRenderer, d as LineGraphRenderer, f as JoysticksRenderer, i as SwerveRenderer, l as MetadataRenderer, n as TelemetryRenderer, o as ShotLabRenderer, p as Field2dRenderer, r as TableRenderer, s as PointsRenderer, t as VideoRenderer, u as MechanismRenderer, v as DocumentationRenderer, x as AutoCheckRenderer, y as ConsoleRenderer } from "./chunk/VideoRenderer-DOdyUWm_.js";
-import { r as TabType_default, s as getTabIcon } from "./chunk/Field2dCameraMode-CnU5U2Xg.js";
+import { _ as DriveSimRenderer, a as StatisticsRenderer, b as Field3dRenderer, c as MultiFieldRenderer, d as LineGraphRenderer, f as JoysticksRenderer, i as SwerveRenderer, l as MetadataRenderer, n as TelemetryRenderer, o as ShotLabRenderer, p as Field2dRenderer, r as TableRenderer, s as PointsRenderer, t as VideoRenderer, u as MechanismRenderer, v as DocumentationRenderer, x as AutoCheckRenderer, y as ConsoleRenderer } from "./chunk/VideoRenderer-QZfPNhIx.js";
+import { r as TabType_default, s as getTabIcon } from "./chunk/Field2dCameraMode-Bw4Kq2ZC.js";
 //#region src/satellite.ts
 const MAX_ASPECT_RATIO = 5;
 const SAVE_PERIOD_MS = 250;

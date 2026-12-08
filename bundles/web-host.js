@@ -4,10 +4,10 @@
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
 import { i as mergePreferences, n as getLiveModeName, t as DEFAULT_PREFS } from "./chunk/Preferences-V8eaWBZe.js";
-import { i as Distribution, n as COPYRIGHT, r as DISTRIBUTION, t as BUILD_DATE } from "./chunk/buildConstants-OOWIXh_-.js";
+import { i as Distribution, n as COPYRIGHT, r as DISTRIBUTION, t as BUILD_DATE } from "./chunk/buildConstants-CKWu61Cj.js";
 import { n as LineGraphFilter_default, t as Units } from "./chunk/units-BF5kJkqA.js";
 import { o as checkArrayType, u as formatDate } from "./chunk/util-BgHlotQN.js";
-import { a as getNewTabTypes, i as getDefaultTabTitle, o as getTabAccelerator, r as TabType_default, s as getTabIcon, t as Field2dCameraMode } from "./chunk/Field2dCameraMode-CnU5U2Xg.js";
+import { a as getNewTabTypes, i as getDefaultTabTitle, o as getTabAccelerator, r as TabType_default, s as getTabIcon, t as Field2dCameraMode } from "./chunk/Field2dCameraMode-Bw4Kq2ZC.js";
 import { i as ensureThemeContrast } from "./chunk/Colors-B1I1agdB.js";
 import { i as DEFAULT_DRIVER_STATIONS_FTC, l as WorkerManager, r as DEFAULT_DRIVER_STATIONS_FRC } from "./chunk/SolversScopeAssets-DAe0R2U7.js";
 import { a as ALT, c as closeMenu, d as withShortcut, i as withBuild, l as initMenus, n as initPopups, o as MODIFIER, r as openPopupWindow, s as checked, t as closePopupWindow, u as openMenu } from "./chunk/popups-33dvtVr0.js";
@@ -209,6 +209,7 @@ const FIELD_NOTICE_STORAGE_KEY = "SolversScopeWeb/field-notice-hidden-until";
 const WATCH_SIM_FOLDER_STORAGE_KEY = "SolversScopeWeb/watch-sim-folder";
 const VIDEO_FRAMES_STORAGE_KEY = "SolversScopeWeb/video-frames";
 const FIELD_DOWNLOAD_STORAGE_KEY = "SolversScopeWeb/field-download-started";
+const FIELD_SWITCHED_STORAGE_KEY = "SolversScopeWeb/field-tabs-switched";
 const SIM_MODELS_MADE_STORAGE_KEY = "SolversScopeWeb/sim-models-made-from";
 //#endregion
 //#region web/src/host/storage.ts
@@ -3446,6 +3447,44 @@ function closeFieldSetup() {
 	banner = null;
 }
 //#endregion
+//#region web/src/host/fieldSwitch.ts
+const EVERGREEN = "FTC:Evergreen";
+const WAIT_MS = 1e4;
+function hubDocument() {
+	const frame = document.querySelector("iframe.hub-frame");
+	try {
+		return frame?.contentDocument ?? null;
+	} catch {
+		return null;
+	}
+}
+function switchEvergreenTabs(fieldIds) {
+	const started = Date.now();
+	let moved = 0;
+	return new Promise((resolve) => {
+		const attempt = () => {
+			const doc = hubDocument();
+			const selects = doc ? Array.from(doc.querySelectorAll("select.field-select")) : [];
+			const onEvergreen = selects.filter((select) => select.value === EVERGREEN);
+			const EventType = doc?.defaultView?.Event ?? Event;
+			let waiting = selects.length === 0;
+			for (const select of onEvergreen) {
+				const target = fieldIds.find((id) => Array.from(select.options).some((option) => option.value === id));
+				if (target === void 0) {
+					waiting = true;
+					continue;
+				}
+				select.value = target;
+				select.dispatchEvent(new EventType("change", { bubbles: true }));
+				moved++;
+			}
+			if (waiting && Date.now() - started < WAIT_MS) window.setTimeout(attempt, 250);
+			else resolve(moved);
+		};
+		attempt();
+	});
+}
+//#endregion
 //#region web/src/host/simModels.ts
 const SIM_FIELD = "Field3d_BioBuzzSim";
 const HIVE_RED = "Robot_BioBuzzHiveRed";
@@ -3756,6 +3795,7 @@ navigator.serviceWorker?.addEventListener("controllerchange", () => {
 async function storedSources() {
 	const folders = await listFolders();
 	if (folders.length > 0 && !hasServiceWorker$1()) {
+		if (!waitingForWorker) navigator.serviceWorker?.ready.then((registration) => registration.active?.postMessage({ type: "claim" }));
 		waitingForWorker = true;
 		return [];
 	}
@@ -3817,6 +3857,20 @@ async function reloadAssets() {
 	sendAssets(await latestAssets());
 	refreshAssetsPanel();
 	updateFieldSetup(await missingOfficial().catch(() => []));
+	switchFieldTabsOnce();
+}
+async function switchFieldTabsOnce() {
+	if (!hasServiceWorker$1()) return;
+	const installed = (await Promise.all(OFFICIAL_ASSETS.map((asset) => getFolder(asset.folder).catch(() => void 0)))).filter((folder) => folder !== void 0);
+	if (installed.length === 0) return;
+	const key = installed.map((folder) => folder.name + "@" + folder.installed).join(",");
+	if (localStorage.getItem("SolversScopeWeb/field-tabs-switched") === key) return;
+	localStorage.setItem(FIELD_SWITCHED_STORAGE_KEY, key);
+	const moved = await switchEvergreenTabs(installed.map((folder) => {
+		const config = folder.config;
+		return (config.isFTC ? "FTC" : "FRC") + ":" + config.name;
+	}));
+	if (moved > 0) console.log("Moved " + moved + " field tab(s) from Evergreen to the official field");
 }
 async function readCustomFile(folder, file) {
 	if (customHandle === null || !customAllowed) return null;
@@ -4275,6 +4329,7 @@ onHostReady(() => {
 			await reloadAssets();
 		}
 		await showFieldNotice().catch(() => {});
+		await switchFieldTabsOnce().catch(() => {});
 		await makeSimModelsFromField(false).catch((error) => console.error("Could not make the sim models", error));
 	})();
 });

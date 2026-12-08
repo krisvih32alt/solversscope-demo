@@ -3,7 +3,7 @@
 // Use of this source code is governed by a BSD
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
-import { i as Distribution, r as DISTRIBUTION } from "./buildConstants-OOWIXh_-.js";
+import { i as Distribution, r as DISTRIBUTION } from "./buildConstants-CKWu61Cj.js";
 //#region src/shared/TabType.ts
 var TabType;
 (function(TabType) {
