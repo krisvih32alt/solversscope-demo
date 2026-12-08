@@ -1,0 +1,8576 @@
+// Copyright (c) 2021-2026 Littleton Robotics
+//
+// Use of this source code is governed by a BSD
+// license that can be found in the LICENSE file
+// at the resources directory of this application.
+import { i as __toESM, r as __require, t as __commonJSMin } from "./chunk-jud_IU-b.js";
+import { n as arraysEqual } from "./util-BgHlotQN.js";
+import { t as LoggableType_default } from "./LoggableType-BV8Cdsj1.js";
+//#region node_modules/protobufjs/src/util/aspromise.js
+var require_aspromise = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = asPromise;
+	function asPromise(fn, ctx) {
+		var params = new Array(arguments.length - 1), offset = 0, index = 2, pending = true;
+		while (index < arguments.length) params[offset++] = arguments[index++];
+		return new Promise(function executor(resolve, reject) {
+			params[offset] = function callback(err) {
+				if (pending) {
+					pending = false;
+					if (err) reject(err);
+					else {
+						var params = new Array(arguments.length - 1), offset = 0;
+						while (offset < params.length) params[offset++] = arguments[offset];
+						resolve.apply(null, params);
+					}
+				}
+			};
+			try {
+				fn.apply(ctx || null, params);
+			} catch (err) {
+				if (pending) {
+					pending = false;
+					reject(err);
+				}
+			}
+		});
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/base64.js
+var require_base64 = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var base64 = exports;
+	base64.length = function length(string) {
+		var p = string.length;
+		if (!p) return 0;
+		while (p > 0 && string.charAt(p - 1) === "=") --p;
+		return Math.floor(p * 3 / 4);
+	};
+	var b64 = new Array(64);
+	var s64 = new Array(123);
+	for (var i = 0; i < 64;) s64[b64[i] = i < 26 ? i + 65 : i < 52 ? i + 71 : i < 62 ? i - 4 : i - 59 | 43] = i++;
+	s64[45] = 62;
+	s64[95] = 63;
+	base64.encode = function encode(buffer, start, end) {
+		var parts = null, chunk = [];
+		var i = 0, j = 0, t;
+		while (start < end) {
+			var b = buffer[start++];
+			switch (j) {
+				case 0:
+					chunk[i++] = b64[b >> 2];
+					t = (b & 3) << 4;
+					j = 1;
+					break;
+				case 1:
+					chunk[i++] = b64[t | b >> 4];
+					t = (b & 15) << 2;
+					j = 2;
+					break;
+				case 2:
+					chunk[i++] = b64[t | b >> 6];
+					chunk[i++] = b64[b & 63];
+					j = 0;
+					break;
+			}
+			if (i > 8191) {
+				(parts || (parts = [])).push(String.fromCharCode.apply(String, chunk));
+				i = 0;
+			}
+		}
+		if (j) {
+			chunk[i++] = b64[t];
+			chunk[i++] = 61;
+			if (j === 1) chunk[i++] = 61;
+		}
+		if (parts) {
+			if (i) parts.push(String.fromCharCode.apply(String, chunk.slice(0, i)));
+			return parts.join("");
+		}
+		return String.fromCharCode.apply(String, chunk.slice(0, i));
+	};
+	var invalidEncoding = "invalid encoding";
+	base64.decode = function decode(string, buffer, offset) {
+		var start = offset;
+		var j = 0, t;
+		for (var i = 0; i < string.length;) {
+			var c = string.charCodeAt(i++);
+			if (c === 61 && j > 1) break;
+			if ((c = s64[c]) === void 0) throw Error(invalidEncoding);
+			switch (j) {
+				case 0:
+					t = c;
+					j = 1;
+					break;
+				case 1:
+					buffer[offset++] = t << 2 | (c & 48) >> 4;
+					t = c;
+					j = 2;
+					break;
+				case 2:
+					buffer[offset++] = (t & 15) << 4 | (c & 60) >> 2;
+					t = c;
+					j = 3;
+					break;
+				case 3:
+					buffer[offset++] = (t & 3) << 6 | c;
+					j = 0;
+					break;
+			}
+		}
+		if (j === 1) throw Error(invalidEncoding);
+		return offset - start;
+	};
+	var base64Re = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, base64UrlRe = /[-_]/, base64UrlNoPaddingRe = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2}(?:==)?|[A-Za-z0-9_-]{3}=?)?$/;
+	base64.test = function test(string) {
+		return base64Re.test(string) || base64UrlRe.test(string) && base64UrlNoPaddingRe.test(string);
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/eventemitter.js
+var require_eventemitter = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = EventEmitter;
+	function EventEmitter() {
+		this._listeners = {};
+	}
+	EventEmitter.prototype.on = function on(evt, fn, ctx) {
+		(this._listeners[evt] || (this._listeners[evt] = [])).push({
+			fn,
+			ctx: ctx || this
+		});
+		return this;
+	};
+	EventEmitter.prototype.off = function off(evt, fn) {
+		if (evt === void 0) this._listeners = {};
+		else if (fn === void 0) this._listeners[evt] = [];
+		else {
+			var listeners = this._listeners[evt];
+			for (var i = 0; i < listeners.length;) if (listeners[i].fn === fn) listeners.splice(i, 1);
+			else ++i;
+		}
+		return this;
+	};
+	EventEmitter.prototype.emit = function emit(evt) {
+		var listeners = this._listeners[evt];
+		if (listeners) {
+			var args = [], i = 1;
+			for (; i < arguments.length;) args.push(arguments[i++]);
+			for (i = 0; i < listeners.length;) listeners[i].fn.apply(listeners[i++].ctx, args);
+		}
+		return this;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/float.js
+var require_float = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = factory(factory);
+	function factory(exports$2) {
+		if (typeof Float32Array !== "undefined") (function() {
+			var f32 = new Float32Array([-0]), f8b = new Uint8Array(f32.buffer), le = f8b[3] === 128;
+			function writeFloat_f32_cpy(val, buf, pos) {
+				f32[0] = val;
+				buf[pos] = f8b[0];
+				buf[pos + 1] = f8b[1];
+				buf[pos + 2] = f8b[2];
+				buf[pos + 3] = f8b[3];
+			}
+			function writeFloat_f32_rev(val, buf, pos) {
+				f32[0] = val;
+				buf[pos] = f8b[3];
+				buf[pos + 1] = f8b[2];
+				buf[pos + 2] = f8b[1];
+				buf[pos + 3] = f8b[0];
+			}
+			exports$2.writeFloatLE = le ? writeFloat_f32_cpy : writeFloat_f32_rev;
+			exports$2.writeFloatBE = le ? writeFloat_f32_rev : writeFloat_f32_cpy;
+			function readFloat_f32_cpy(buf, pos) {
+				f8b[0] = buf[pos];
+				f8b[1] = buf[pos + 1];
+				f8b[2] = buf[pos + 2];
+				f8b[3] = buf[pos + 3];
+				return f32[0];
+			}
+			function readFloat_f32_rev(buf, pos) {
+				f8b[3] = buf[pos];
+				f8b[2] = buf[pos + 1];
+				f8b[1] = buf[pos + 2];
+				f8b[0] = buf[pos + 3];
+				return f32[0];
+			}
+			exports$2.readFloatLE = le ? readFloat_f32_cpy : readFloat_f32_rev;
+			exports$2.readFloatBE = le ? readFloat_f32_rev : readFloat_f32_cpy;
+		})();
+		else (function() {
+			function writeFloat_ieee754(writeUint, val, buf, pos) {
+				var sign = val < 0 ? 1 : 0;
+				if (sign) val = -val;
+				if (val === 0) writeUint(1 / val > 0 ? 0 : 2147483648, buf, pos);
+				else if (isNaN(val)) writeUint(2143289344, buf, pos);
+				else if (val > 34028234663852886e22) writeUint((sign << 31 | 2139095040) >>> 0, buf, pos);
+				else if (val < 11754943508222875e-54) writeUint((sign << 31 | Math.round(val / 1401298464324817e-60)) >>> 0, buf, pos);
+				else {
+					var exponent = Math.floor(Math.log(val) / Math.LN2), mantissa = Math.round(val * Math.pow(2, -exponent) * 8388608) & 8388607;
+					writeUint((sign << 31 | exponent + 127 << 23 | mantissa) >>> 0, buf, pos);
+				}
+			}
+			exports$2.writeFloatLE = writeFloat_ieee754.bind(null, writeUintLE);
+			exports$2.writeFloatBE = writeFloat_ieee754.bind(null, writeUintBE);
+			function readFloat_ieee754(readUint, buf, pos) {
+				var uint = readUint(buf, pos), sign = (uint >> 31) * 2 + 1, exponent = uint >>> 23 & 255, mantissa = uint & 8388607;
+				return exponent === 255 ? mantissa ? NaN : sign * Infinity : exponent === 0 ? sign * 1401298464324817e-60 * mantissa : sign * Math.pow(2, exponent - 150) * (mantissa + 8388608);
+			}
+			exports$2.readFloatLE = readFloat_ieee754.bind(null, readUintLE);
+			exports$2.readFloatBE = readFloat_ieee754.bind(null, readUintBE);
+		})();
+		if (typeof Float64Array !== "undefined") (function() {
+			var f64 = new Float64Array([-0]), f8b = new Uint8Array(f64.buffer), le = f8b[7] === 128;
+			function writeDouble_f64_cpy(val, buf, pos) {
+				f64[0] = val;
+				buf[pos] = f8b[0];
+				buf[pos + 1] = f8b[1];
+				buf[pos + 2] = f8b[2];
+				buf[pos + 3] = f8b[3];
+				buf[pos + 4] = f8b[4];
+				buf[pos + 5] = f8b[5];
+				buf[pos + 6] = f8b[6];
+				buf[pos + 7] = f8b[7];
+			}
+			function writeDouble_f64_rev(val, buf, pos) {
+				f64[0] = val;
+				buf[pos] = f8b[7];
+				buf[pos + 1] = f8b[6];
+				buf[pos + 2] = f8b[5];
+				buf[pos + 3] = f8b[4];
+				buf[pos + 4] = f8b[3];
+				buf[pos + 5] = f8b[2];
+				buf[pos + 6] = f8b[1];
+				buf[pos + 7] = f8b[0];
+			}
+			exports$2.writeDoubleLE = le ? writeDouble_f64_cpy : writeDouble_f64_rev;
+			exports$2.writeDoubleBE = le ? writeDouble_f64_rev : writeDouble_f64_cpy;
+			function readDouble_f64_cpy(buf, pos) {
+				f8b[0] = buf[pos];
+				f8b[1] = buf[pos + 1];
+				f8b[2] = buf[pos + 2];
+				f8b[3] = buf[pos + 3];
+				f8b[4] = buf[pos + 4];
+				f8b[5] = buf[pos + 5];
+				f8b[6] = buf[pos + 6];
+				f8b[7] = buf[pos + 7];
+				return f64[0];
+			}
+			function readDouble_f64_rev(buf, pos) {
+				f8b[7] = buf[pos];
+				f8b[6] = buf[pos + 1];
+				f8b[5] = buf[pos + 2];
+				f8b[4] = buf[pos + 3];
+				f8b[3] = buf[pos + 4];
+				f8b[2] = buf[pos + 5];
+				f8b[1] = buf[pos + 6];
+				f8b[0] = buf[pos + 7];
+				return f64[0];
+			}
+			exports$2.readDoubleLE = le ? readDouble_f64_cpy : readDouble_f64_rev;
+			exports$2.readDoubleBE = le ? readDouble_f64_rev : readDouble_f64_cpy;
+		})();
+		else (function() {
+			function writeDouble_ieee754(writeUint, off0, off1, val, buf, pos) {
+				var sign = val < 0 ? 1 : 0;
+				if (sign) val = -val;
+				if (val === 0) {
+					writeUint(0, buf, pos + off0);
+					writeUint(1 / val > 0 ? 0 : 2147483648, buf, pos + off1);
+				} else if (isNaN(val)) {
+					writeUint(0, buf, pos + off0);
+					writeUint(2146959360, buf, pos + off1);
+				} else if (val > 17976931348623157e292) {
+					writeUint(0, buf, pos + off0);
+					writeUint((sign << 31 | 2146435072) >>> 0, buf, pos + off1);
+				} else {
+					var mantissa;
+					if (val < 22250738585072014e-324) {
+						mantissa = val / 5e-324;
+						writeUint(mantissa >>> 0, buf, pos + off0);
+						writeUint((sign << 31 | mantissa / 4294967296) >>> 0, buf, pos + off1);
+					} else {
+						var exponent = Math.floor(Math.log(val) / Math.LN2);
+						if (exponent === 1024) exponent = 1023;
+						mantissa = val * Math.pow(2, -exponent);
+						writeUint(mantissa * 4503599627370496 >>> 0, buf, pos + off0);
+						writeUint((sign << 31 | exponent + 1023 << 20 | mantissa * 1048576 & 1048575) >>> 0, buf, pos + off1);
+					}
+				}
+			}
+			exports$2.writeDoubleLE = writeDouble_ieee754.bind(null, writeUintLE, 0, 4);
+			exports$2.writeDoubleBE = writeDouble_ieee754.bind(null, writeUintBE, 4, 0);
+			function readDouble_ieee754(readUint, off0, off1, buf, pos) {
+				var lo = readUint(buf, pos + off0), hi = readUint(buf, pos + off1);
+				var sign = (hi >> 31) * 2 + 1, exponent = hi >>> 20 & 2047, mantissa = 4294967296 * (hi & 1048575) + lo;
+				return exponent === 2047 ? mantissa ? NaN : sign * Infinity : exponent === 0 ? sign * 5e-324 * mantissa : sign * Math.pow(2, exponent - 1075) * (mantissa + 4503599627370496);
+			}
+			exports$2.readDoubleLE = readDouble_ieee754.bind(null, readUintLE, 0, 4);
+			exports$2.readDoubleBE = readDouble_ieee754.bind(null, readUintBE, 4, 0);
+		})();
+		return exports$2;
+	}
+	function writeUintLE(val, buf, pos) {
+		buf[pos] = val & 255;
+		buf[pos + 1] = val >>> 8 & 255;
+		buf[pos + 2] = val >>> 16 & 255;
+		buf[pos + 3] = val >>> 24;
+	}
+	function writeUintBE(val, buf, pos) {
+		buf[pos] = val >>> 24;
+		buf[pos + 1] = val >>> 16 & 255;
+		buf[pos + 2] = val >>> 8 & 255;
+		buf[pos + 3] = val & 255;
+	}
+	function readUintLE(buf, pos) {
+		return (buf[pos] | buf[pos + 1] << 8 | buf[pos + 2] << 16 | buf[pos + 3] << 24) >>> 0;
+	}
+	function readUintBE(buf, pos) {
+		return (buf[pos] << 24 | buf[pos + 1] << 16 | buf[pos + 2] << 8 | buf[pos + 3]) >>> 0;
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/inquire.js
+var require_inquire = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = inquire;
+	function inquire(moduleName) {
+		try {
+			if (typeof __require !== "function") return null;
+			var mod = __require(moduleName);
+			if (mod && (mod.length || Object.keys(mod).length)) return mod;
+			return null;
+		} catch (err) {
+			return null;
+		}
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/utf8.js
+var require_utf8 = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var utf8 = exports, replacementChar = "�";
+	utf8.length = function utf8_length(string) {
+		var len = 0, c = 0;
+		for (var i = 0; i < string.length; ++i) {
+			c = string.charCodeAt(i);
+			if (c < 128) len += 1;
+			else if (c < 2048) len += 2;
+			else if ((c & 64512) === 55296 && (string.charCodeAt(i + 1) & 64512) === 56320) {
+				++i;
+				len += 4;
+			} else len += 3;
+		}
+		return len;
+	};
+	function utf8_read_js(buffer, start, end, str) {
+		for (var i = start; i < end;) {
+			var t = buffer[i++];
+			if (t <= 127) str += String.fromCharCode(t);
+			else if (t >= 192 && t < 224) {
+				var c2 = (t & 31) << 6 | buffer[i++] & 63;
+				str += c2 >= 128 ? String.fromCharCode(c2) : replacementChar;
+			} else if (t >= 224 && t < 240) {
+				var c3 = (t & 15) << 12 | (buffer[i++] & 63) << 6 | buffer[i++] & 63;
+				str += c3 >= 2048 ? String.fromCharCode(c3) : replacementChar;
+			} else if (t >= 240) {
+				var t2 = (t & 7) << 18 | (buffer[i++] & 63) << 12 | (buffer[i++] & 63) << 6 | buffer[i++] & 63;
+				if (t2 < 65536 || t2 > 1114111) str += replacementChar;
+				else {
+					t2 -= 65536;
+					str += String.fromCharCode(55296 + (t2 >> 10));
+					str += String.fromCharCode(56320 + (t2 & 1023));
+				}
+			}
+		}
+		return str;
+	}
+	utf8.read = function utf8_read_ascii(buffer, start, end) {
+		if (end - start < 1) return "";
+		var str = "", i = start, c1, c2, c3, c4, c5, c6, c7, c8;
+		for (; i + 7 < end; i += 8) {
+			c1 = buffer[i];
+			c2 = buffer[i + 1];
+			c3 = buffer[i + 2];
+			c4 = buffer[i + 3];
+			c5 = buffer[i + 4];
+			c6 = buffer[i + 5];
+			c7 = buffer[i + 6];
+			c8 = buffer[i + 7];
+			if ((c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8) & 128) return utf8_read_js(buffer, i, end, str);
+			str += String.fromCharCode(c1, c2, c3, c4, c5, c6, c7, c8);
+		}
+		for (; i < end; ++i) {
+			c1 = buffer[i];
+			if (c1 & 128) return utf8_read_js(buffer, i, end, str);
+			str += String.fromCharCode(c1);
+		}
+		return str;
+	};
+	utf8.write = function utf8_write(string, buffer, offset) {
+		var start = offset, c1, c2;
+		for (var i = 0; i < string.length; ++i) {
+			c1 = string.charCodeAt(i);
+			if (c1 < 128) buffer[offset++] = c1;
+			else if (c1 < 2048) {
+				buffer[offset++] = c1 >> 6 | 192;
+				buffer[offset++] = c1 & 63 | 128;
+			} else if ((c1 & 64512) === 55296 && ((c2 = string.charCodeAt(i + 1)) & 64512) === 56320) {
+				c1 = 65536 + ((c1 & 1023) << 10) + (c2 & 1023);
+				++i;
+				buffer[offset++] = c1 >> 18 | 240;
+				buffer[offset++] = c1 >> 12 & 63 | 128;
+				buffer[offset++] = c1 >> 6 & 63 | 128;
+				buffer[offset++] = c1 & 63 | 128;
+			} else {
+				buffer[offset++] = c1 >> 12 | 224;
+				buffer[offset++] = c1 >> 6 & 63 | 128;
+				buffer[offset++] = c1 & 63 | 128;
+			}
+		}
+		return offset - start;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/pool.js
+var require_pool = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = pool;
+	function pool(alloc, slice, size) {
+		var SIZE = size || 8192;
+		var MAX = SIZE >>> 1;
+		var slab = null;
+		var offset = SIZE;
+		return function pool_alloc(size) {
+			if (size < 1 || size > MAX) return alloc(size);
+			if (offset + size > SIZE) {
+				slab = alloc(SIZE);
+				offset = 0;
+			}
+			var buf = slice.call(slab, offset, offset += size);
+			if (offset & 7) offset = (offset | 7) + 1;
+			return buf;
+		};
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/longbits.js
+var require_longbits = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = LongBits;
+	var util = require_minimal();
+	function LongBits(lo, hi) {
+		this.lo = lo >>> 0;
+		this.hi = hi >>> 0;
+	}
+	var zero = LongBits.zero = new LongBits(0, 0);
+	zero.toNumber = function() {
+		return 0;
+	};
+	zero.zzEncode = zero.zzDecode = function() {
+		return this;
+	};
+	zero.length = function() {
+		return 1;
+	};
+	var zeroHash = LongBits.zeroHash = "\0\0\0\0\0\0\0\0";
+	LongBits.fromNumber = function fromNumber(value) {
+		if (value === 0) return zero;
+		var sign = value < 0;
+		if (sign) value = -value;
+		var lo = value >>> 0, hi = (value - lo) / 4294967296 >>> 0;
+		if (sign) {
+			hi = ~hi >>> 0;
+			lo = ~lo >>> 0;
+			if (++lo > 4294967295) {
+				lo = 0;
+				if (++hi > 4294967295) hi = 0;
+			}
+		}
+		return new LongBits(lo, hi);
+	};
+	LongBits.from = function from(value) {
+		if (typeof value === "number") return LongBits.fromNumber(value);
+		if (util.isString(value)) if (util.Long) value = util.Long.fromString(value);
+		else return LongBits.fromNumber(parseInt(value, 10));
+		return value.low || value.high ? new LongBits(value.low >>> 0, value.high >>> 0) : zero;
+	};
+	LongBits.prototype.toNumber = function toNumber(unsigned) {
+		if (!unsigned && this.hi >>> 31) {
+			var lo = ~this.lo + 1 >>> 0, hi = ~this.hi >>> 0;
+			if (!lo) hi = hi + 1 >>> 0;
+			return -(lo + hi * 4294967296);
+		}
+		return this.lo + this.hi * 4294967296;
+	};
+	LongBits.prototype.toLong = function toLong(unsigned) {
+		return util.Long ? new util.Long(this.lo | 0, this.hi | 0, Boolean(unsigned)) : {
+			low: this.lo | 0,
+			high: this.hi | 0,
+			unsigned: Boolean(unsigned)
+		};
+	};
+	var charCodeAt = String.prototype.charCodeAt;
+	LongBits.fromHash = function fromHash(hash) {
+		if (hash === zeroHash) return zero;
+		return new LongBits((charCodeAt.call(hash, 0) | charCodeAt.call(hash, 1) << 8 | charCodeAt.call(hash, 2) << 16 | charCodeAt.call(hash, 3) << 24) >>> 0, (charCodeAt.call(hash, 4) | charCodeAt.call(hash, 5) << 8 | charCodeAt.call(hash, 6) << 16 | charCodeAt.call(hash, 7) << 24) >>> 0);
+	};
+	LongBits.prototype.toHash = function toHash() {
+		return String.fromCharCode(this.lo & 255, this.lo >>> 8 & 255, this.lo >>> 16 & 255, this.lo >>> 24, this.hi & 255, this.hi >>> 8 & 255, this.hi >>> 16 & 255, this.hi >>> 24);
+	};
+	LongBits.prototype.zzEncode = function zzEncode() {
+		var mask = this.hi >> 31;
+		this.hi = ((this.hi << 1 | this.lo >>> 31) ^ mask) >>> 0;
+		this.lo = (this.lo << 1 ^ mask) >>> 0;
+		return this;
+	};
+	LongBits.prototype.zzDecode = function zzDecode() {
+		var mask = -(this.lo & 1);
+		this.lo = ((this.lo >>> 1 | this.hi << 31) ^ mask) >>> 0;
+		this.hi = (this.hi >>> 1 ^ mask) >>> 0;
+		return this;
+	};
+	LongBits.prototype.length = function length() {
+		var part0 = this.lo, part1 = (this.lo >>> 28 | this.hi << 4) >>> 0, part2 = this.hi >>> 24;
+		return part2 === 0 ? part1 === 0 ? part0 < 16384 ? part0 < 128 ? 1 : 2 : part0 < 2097152 ? 3 : 4 : part1 < 16384 ? part1 < 128 ? 5 : 6 : part1 < 2097152 ? 7 : 8 : part2 < 128 ? 9 : 10;
+	};
+}));
+//#endregion
+//#region node_modules/long/umd/index.js
+var require_umd = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var Long = (function(exports$1) {
+		"use strict";
+		Object.defineProperty(exports$1, "__esModule", { value: true });
+		exports$1.default = void 0;
+		/**
+		* @license
+		* Copyright 2009 The Closure Library Authors
+		* Copyright 2020 Daniel Wirtz / The long.js Authors.
+		*
+		* Licensed under the Apache License, Version 2.0 (the "License");
+		* you may not use this file except in compliance with the License.
+		* You may obtain a copy of the License at
+		*
+		*     http://www.apache.org/licenses/LICENSE-2.0
+		*
+		* Unless required by applicable law or agreed to in writing, software
+		* distributed under the License is distributed on an "AS IS" BASIS,
+		* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+		* See the License for the specific language governing permissions and
+		* limitations under the License.
+		*
+		* SPDX-License-Identifier: Apache-2.0
+		*/
+		var wasm = null;
+		try {
+			wasm = new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([
+				0,
+				97,
+				115,
+				109,
+				1,
+				0,
+				0,
+				0,
+				1,
+				13,
+				2,
+				96,
+				0,
+				1,
+				127,
+				96,
+				4,
+				127,
+				127,
+				127,
+				127,
+				1,
+				127,
+				3,
+				7,
+				6,
+				0,
+				1,
+				1,
+				1,
+				1,
+				1,
+				6,
+				6,
+				1,
+				127,
+				1,
+				65,
+				0,
+				11,
+				7,
+				50,
+				6,
+				3,
+				109,
+				117,
+				108,
+				0,
+				1,
+				5,
+				100,
+				105,
+				118,
+				95,
+				115,
+				0,
+				2,
+				5,
+				100,
+				105,
+				118,
+				95,
+				117,
+				0,
+				3,
+				5,
+				114,
+				101,
+				109,
+				95,
+				115,
+				0,
+				4,
+				5,
+				114,
+				101,
+				109,
+				95,
+				117,
+				0,
+				5,
+				8,
+				103,
+				101,
+				116,
+				95,
+				104,
+				105,
+				103,
+				104,
+				0,
+				0,
+				10,
+				191,
+				1,
+				6,
+				4,
+				0,
+				35,
+				0,
+				11,
+				36,
+				1,
+				1,
+				126,
+				32,
+				0,
+				173,
+				32,
+				1,
+				173,
+				66,
+				32,
+				134,
+				132,
+				32,
+				2,
+				173,
+				32,
+				3,
+				173,
+				66,
+				32,
+				134,
+				132,
+				126,
+				34,
+				4,
+				66,
+				32,
+				135,
+				167,
+				36,
+				0,
+				32,
+				4,
+				167,
+				11,
+				36,
+				1,
+				1,
+				126,
+				32,
+				0,
+				173,
+				32,
+				1,
+				173,
+				66,
+				32,
+				134,
+				132,
+				32,
+				2,
+				173,
+				32,
+				3,
+				173,
+				66,
+				32,
+				134,
+				132,
+				127,
+				34,
+				4,
+				66,
+				32,
+				135,
+				167,
+				36,
+				0,
+				32,
+				4,
+				167,
+				11,
+				36,
+				1,
+				1,
+				126,
+				32,
+				0,
+				173,
+				32,
+				1,
+				173,
+				66,
+				32,
+				134,
+				132,
+				32,
+				2,
+				173,
+				32,
+				3,
+				173,
+				66,
+				32,
+				134,
+				132,
+				128,
+				34,
+				4,
+				66,
+				32,
+				135,
+				167,
+				36,
+				0,
+				32,
+				4,
+				167,
+				11,
+				36,
+				1,
+				1,
+				126,
+				32,
+				0,
+				173,
+				32,
+				1,
+				173,
+				66,
+				32,
+				134,
+				132,
+				32,
+				2,
+				173,
+				32,
+				3,
+				173,
+				66,
+				32,
+				134,
+				132,
+				129,
+				34,
+				4,
+				66,
+				32,
+				135,
+				167,
+				36,
+				0,
+				32,
+				4,
+				167,
+				11,
+				36,
+				1,
+				1,
+				126,
+				32,
+				0,
+				173,
+				32,
+				1,
+				173,
+				66,
+				32,
+				134,
+				132,
+				32,
+				2,
+				173,
+				32,
+				3,
+				173,
+				66,
+				32,
+				134,
+				132,
+				130,
+				34,
+				4,
+				66,
+				32,
+				135,
+				167,
+				36,
+				0,
+				32,
+				4,
+				167,
+				11
+			])), {}).exports;
+		} catch (e) {}
+		function Long(low, high, unsigned) {
+			this.low = low | 0;
+			this.high = high | 0;
+			this.unsigned = !!unsigned;
+		}
+		Long.prototype.__isLong__;
+		Object.defineProperty(Long.prototype, "__isLong__", { value: true });
+		function isLong(obj) {
+			return (obj && obj["__isLong__"]) === true;
+		}
+		function ctz32(value) {
+			var c = Math.clz32(value & -value);
+			return value ? 31 - c : c;
+		}
+		Long.isLong = isLong;
+		var INT_CACHE = {};
+		var UINT_CACHE = {};
+		function fromInt(value, unsigned) {
+			var obj, cachedObj, cache;
+			if (unsigned) {
+				value >>>= 0;
+				if (cache = 0 <= value && value < 256) {
+					cachedObj = UINT_CACHE[value];
+					if (cachedObj) return cachedObj;
+				}
+				obj = fromBits(value, 0, true);
+				if (cache) UINT_CACHE[value] = obj;
+				return obj;
+			} else {
+				value |= 0;
+				if (cache = -128 <= value && value < 128) {
+					cachedObj = INT_CACHE[value];
+					if (cachedObj) return cachedObj;
+				}
+				obj = fromBits(value, value < 0 ? -1 : 0, false);
+				if (cache) INT_CACHE[value] = obj;
+				return obj;
+			}
+		}
+		Long.fromInt = fromInt;
+		function fromNumber(value, unsigned) {
+			if (isNaN(value)) return unsigned ? UZERO : ZERO;
+			if (unsigned) {
+				if (value < 0) return UZERO;
+				if (value >= TWO_PWR_64_DBL) return MAX_UNSIGNED_VALUE;
+			} else {
+				if (value <= -TWO_PWR_63_DBL) return MIN_VALUE;
+				if (value + 1 >= TWO_PWR_63_DBL) return MAX_VALUE;
+			}
+			if (value < 0) return fromNumber(-value, unsigned).neg();
+			return fromBits(value % TWO_PWR_32_DBL | 0, value / TWO_PWR_32_DBL | 0, unsigned);
+		}
+		Long.fromNumber = fromNumber;
+		function fromBits(lowBits, highBits, unsigned) {
+			return new Long(lowBits, highBits, unsigned);
+		}
+		Long.fromBits = fromBits;
+		var pow_dbl = Math.pow;
+		function fromString(str, unsigned, radix) {
+			if (str.length === 0) throw Error("empty string");
+			if (typeof unsigned === "number") {
+				radix = unsigned;
+				unsigned = false;
+			} else unsigned = !!unsigned;
+			if (str === "NaN" || str === "Infinity" || str === "+Infinity" || str === "-Infinity") return unsigned ? UZERO : ZERO;
+			radix = radix || 10;
+			if (radix < 2 || 36 < radix) throw RangeError("radix");
+			var p;
+			if ((p = str.indexOf("-")) > 0) throw Error("interior hyphen");
+			else if (p === 0) return fromString(str.substring(1), unsigned, radix).neg();
+			var radixToPower = fromNumber(pow_dbl(radix, 8));
+			var result = ZERO;
+			for (var i = 0; i < str.length; i += 8) {
+				var size = Math.min(8, str.length - i), value = parseInt(str.substring(i, i + size), radix);
+				if (size < 8) {
+					var power = fromNumber(pow_dbl(radix, size));
+					result = result.mul(power).add(fromNumber(value));
+				} else {
+					result = result.mul(radixToPower);
+					result = result.add(fromNumber(value));
+				}
+			}
+			result.unsigned = unsigned;
+			return result;
+		}
+		Long.fromString = fromString;
+		function fromValue(val, unsigned) {
+			if (typeof val === "number") return fromNumber(val, unsigned);
+			if (typeof val === "string") return fromString(val, unsigned);
+			return fromBits(val.low, val.high, typeof unsigned === "boolean" ? unsigned : val.unsigned);
+		}
+		Long.fromValue = fromValue;
+		var TWO_PWR_16_DBL = 65536;
+		var TWO_PWR_24_DBL = 1 << 24;
+		var TWO_PWR_32_DBL = TWO_PWR_16_DBL * TWO_PWR_16_DBL;
+		var TWO_PWR_64_DBL = TWO_PWR_32_DBL * TWO_PWR_32_DBL;
+		var TWO_PWR_63_DBL = TWO_PWR_64_DBL / 2;
+		var TWO_PWR_24 = fromInt(TWO_PWR_24_DBL);
+		var ZERO = fromInt(0);
+		Long.ZERO = ZERO;
+		var UZERO = fromInt(0, true);
+		Long.UZERO = UZERO;
+		var ONE = fromInt(1);
+		Long.ONE = ONE;
+		var UONE = fromInt(1, true);
+		Long.UONE = UONE;
+		var NEG_ONE = fromInt(-1);
+		Long.NEG_ONE = NEG_ONE;
+		var MAX_VALUE = fromBits(-1, 2147483647, false);
+		Long.MAX_VALUE = MAX_VALUE;
+		var MAX_UNSIGNED_VALUE = fromBits(-1, -1, true);
+		Long.MAX_UNSIGNED_VALUE = MAX_UNSIGNED_VALUE;
+		var MIN_VALUE = fromBits(0, -2147483648, false);
+		Long.MIN_VALUE = MIN_VALUE;
+		var LongPrototype = Long.prototype;
+		LongPrototype.toInt = function toInt() {
+			return this.unsigned ? this.low >>> 0 : this.low;
+		};
+		LongPrototype.toNumber = function toNumber() {
+			if (this.unsigned) return (this.high >>> 0) * TWO_PWR_32_DBL + (this.low >>> 0);
+			return this.high * TWO_PWR_32_DBL + (this.low >>> 0);
+		};
+		LongPrototype.toString = function toString(radix) {
+			radix = radix || 10;
+			if (radix < 2 || 36 < radix) throw RangeError("radix");
+			if (this.isZero()) return "0";
+			if (this.isNegative()) if (this.eq(MIN_VALUE)) {
+				var radixLong = fromNumber(radix), div = this.div(radixLong), rem1 = div.mul(radixLong).sub(this);
+				return div.toString(radix) + rem1.toInt().toString(radix);
+			} else return "-" + this.neg().toString(radix);
+			var radixToPower = fromNumber(pow_dbl(radix, 6), this.unsigned), rem = this;
+			var result = "";
+			while (true) {
+				var remDiv = rem.div(radixToPower), digits = (rem.sub(remDiv.mul(radixToPower)).toInt() >>> 0).toString(radix);
+				rem = remDiv;
+				if (rem.isZero()) return digits + result;
+				else {
+					while (digits.length < 6) digits = "0" + digits;
+					result = "" + digits + result;
+				}
+			}
+		};
+		LongPrototype.getHighBits = function getHighBits() {
+			return this.high;
+		};
+		LongPrototype.getHighBitsUnsigned = function getHighBitsUnsigned() {
+			return this.high >>> 0;
+		};
+		LongPrototype.getLowBits = function getLowBits() {
+			return this.low;
+		};
+		LongPrototype.getLowBitsUnsigned = function getLowBitsUnsigned() {
+			return this.low >>> 0;
+		};
+		LongPrototype.getNumBitsAbs = function getNumBitsAbs() {
+			if (this.isNegative()) return this.eq(MIN_VALUE) ? 64 : this.neg().getNumBitsAbs();
+			var val = this.high != 0 ? this.high : this.low;
+			for (var bit = 31; bit > 0; bit--) if ((val & 1 << bit) != 0) break;
+			return this.high != 0 ? bit + 33 : bit + 1;
+		};
+		LongPrototype.isZero = function isZero() {
+			return this.high === 0 && this.low === 0;
+		};
+		LongPrototype.eqz = LongPrototype.isZero;
+		LongPrototype.isNegative = function isNegative() {
+			return !this.unsigned && this.high < 0;
+		};
+		LongPrototype.isPositive = function isPositive() {
+			return this.unsigned || this.high >= 0;
+		};
+		LongPrototype.isOdd = function isOdd() {
+			return (this.low & 1) === 1;
+		};
+		LongPrototype.isEven = function isEven() {
+			return (this.low & 1) === 0;
+		};
+		LongPrototype.equals = function equals(other) {
+			if (!isLong(other)) other = fromValue(other);
+			if (this.unsigned !== other.unsigned && this.high >>> 31 === 1 && other.high >>> 31 === 1) return false;
+			return this.high === other.high && this.low === other.low;
+		};
+		LongPrototype.eq = LongPrototype.equals;
+		LongPrototype.notEquals = function notEquals(other) {
+			return !this.eq(other);
+		};
+		LongPrototype.neq = LongPrototype.notEquals;
+		LongPrototype.ne = LongPrototype.notEquals;
+		LongPrototype.lessThan = function lessThan(other) {
+			return this.comp(other) < 0;
+		};
+		LongPrototype.lt = LongPrototype.lessThan;
+		LongPrototype.lessThanOrEqual = function lessThanOrEqual(other) {
+			return this.comp(other) <= 0;
+		};
+		LongPrototype.lte = LongPrototype.lessThanOrEqual;
+		LongPrototype.le = LongPrototype.lessThanOrEqual;
+		LongPrototype.greaterThan = function greaterThan(other) {
+			return this.comp(other) > 0;
+		};
+		LongPrototype.gt = LongPrototype.greaterThan;
+		LongPrototype.greaterThanOrEqual = function greaterThanOrEqual(other) {
+			return this.comp(other) >= 0;
+		};
+		LongPrototype.gte = LongPrototype.greaterThanOrEqual;
+		LongPrototype.ge = LongPrototype.greaterThanOrEqual;
+		LongPrototype.compare = function compare(other) {
+			if (!isLong(other)) other = fromValue(other);
+			if (this.eq(other)) return 0;
+			var thisNeg = this.isNegative(), otherNeg = other.isNegative();
+			if (thisNeg && !otherNeg) return -1;
+			if (!thisNeg && otherNeg) return 1;
+			if (!this.unsigned) return this.sub(other).isNegative() ? -1 : 1;
+			return other.high >>> 0 > this.high >>> 0 || other.high === this.high && other.low >>> 0 > this.low >>> 0 ? -1 : 1;
+		};
+		LongPrototype.comp = LongPrototype.compare;
+		LongPrototype.negate = function negate() {
+			if (!this.unsigned && this.eq(MIN_VALUE)) return MIN_VALUE;
+			return this.not().add(ONE);
+		};
+		LongPrototype.neg = LongPrototype.negate;
+		LongPrototype.add = function add(addend) {
+			if (!isLong(addend)) addend = fromValue(addend);
+			var a48 = this.high >>> 16;
+			var a32 = this.high & 65535;
+			var a16 = this.low >>> 16;
+			var a00 = this.low & 65535;
+			var b48 = addend.high >>> 16;
+			var b32 = addend.high & 65535;
+			var b16 = addend.low >>> 16;
+			var b00 = addend.low & 65535;
+			var c48 = 0, c32 = 0, c16 = 0, c00 = 0;
+			c00 += a00 + b00;
+			c16 += c00 >>> 16;
+			c00 &= 65535;
+			c16 += a16 + b16;
+			c32 += c16 >>> 16;
+			c16 &= 65535;
+			c32 += a32 + b32;
+			c48 += c32 >>> 16;
+			c32 &= 65535;
+			c48 += a48 + b48;
+			c48 &= 65535;
+			return fromBits(c16 << 16 | c00, c48 << 16 | c32, this.unsigned);
+		};
+		LongPrototype.subtract = function subtract(subtrahend) {
+			if (!isLong(subtrahend)) subtrahend = fromValue(subtrahend);
+			return this.add(subtrahend.neg());
+		};
+		LongPrototype.sub = LongPrototype.subtract;
+		LongPrototype.multiply = function multiply(multiplier) {
+			if (this.isZero()) return this;
+			if (!isLong(multiplier)) multiplier = fromValue(multiplier);
+			if (wasm) return fromBits(wasm["mul"](this.low, this.high, multiplier.low, multiplier.high), wasm["get_high"](), this.unsigned);
+			if (multiplier.isZero()) return this.unsigned ? UZERO : ZERO;
+			if (this.eq(MIN_VALUE)) return multiplier.isOdd() ? MIN_VALUE : ZERO;
+			if (multiplier.eq(MIN_VALUE)) return this.isOdd() ? MIN_VALUE : ZERO;
+			if (this.isNegative()) if (multiplier.isNegative()) return this.neg().mul(multiplier.neg());
+			else return this.neg().mul(multiplier).neg();
+			else if (multiplier.isNegative()) return this.mul(multiplier.neg()).neg();
+			if (this.lt(TWO_PWR_24) && multiplier.lt(TWO_PWR_24)) return fromNumber(this.toNumber() * multiplier.toNumber(), this.unsigned);
+			var a48 = this.high >>> 16;
+			var a32 = this.high & 65535;
+			var a16 = this.low >>> 16;
+			var a00 = this.low & 65535;
+			var b48 = multiplier.high >>> 16;
+			var b32 = multiplier.high & 65535;
+			var b16 = multiplier.low >>> 16;
+			var b00 = multiplier.low & 65535;
+			var c48 = 0, c32 = 0, c16 = 0, c00 = 0;
+			c00 += a00 * b00;
+			c16 += c00 >>> 16;
+			c00 &= 65535;
+			c16 += a16 * b00;
+			c32 += c16 >>> 16;
+			c16 &= 65535;
+			c16 += a00 * b16;
+			c32 += c16 >>> 16;
+			c16 &= 65535;
+			c32 += a32 * b00;
+			c48 += c32 >>> 16;
+			c32 &= 65535;
+			c32 += a16 * b16;
+			c48 += c32 >>> 16;
+			c32 &= 65535;
+			c32 += a00 * b32;
+			c48 += c32 >>> 16;
+			c32 &= 65535;
+			c48 += a48 * b00 + a32 * b16 + a16 * b32 + a00 * b48;
+			c48 &= 65535;
+			return fromBits(c16 << 16 | c00, c48 << 16 | c32, this.unsigned);
+		};
+		LongPrototype.mul = LongPrototype.multiply;
+		LongPrototype.divide = function divide(divisor) {
+			if (!isLong(divisor)) divisor = fromValue(divisor);
+			if (divisor.isZero()) throw Error("division by zero");
+			if (wasm) {
+				if (!this.unsigned && this.high === -2147483648 && divisor.low === -1 && divisor.high === -1) return this;
+				return fromBits((this.unsigned ? wasm["div_u"] : wasm["div_s"])(this.low, this.high, divisor.low, divisor.high), wasm["get_high"](), this.unsigned);
+			}
+			if (this.isZero()) return this.unsigned ? UZERO : ZERO;
+			var approx, rem, res;
+			if (!this.unsigned) {
+				if (this.eq(MIN_VALUE)) if (divisor.eq(ONE) || divisor.eq(NEG_ONE)) return MIN_VALUE;
+				else if (divisor.eq(MIN_VALUE)) return ONE;
+				else {
+					approx = this.shr(1).div(divisor).shl(1);
+					if (approx.eq(ZERO)) return divisor.isNegative() ? ONE : NEG_ONE;
+					else {
+						rem = this.sub(divisor.mul(approx));
+						res = approx.add(rem.div(divisor));
+						return res;
+					}
+				}
+				else if (divisor.eq(MIN_VALUE)) return this.unsigned ? UZERO : ZERO;
+				if (this.isNegative()) {
+					if (divisor.isNegative()) return this.neg().div(divisor.neg());
+					return this.neg().div(divisor).neg();
+				} else if (divisor.isNegative()) return this.div(divisor.neg()).neg();
+				res = ZERO;
+			} else {
+				if (!divisor.unsigned) divisor = divisor.toUnsigned();
+				if (divisor.gt(this)) return UZERO;
+				if (divisor.gt(this.shru(1))) return UONE;
+				res = UZERO;
+			}
+			rem = this;
+			while (rem.gte(divisor)) {
+				approx = Math.max(1, Math.floor(rem.toNumber() / divisor.toNumber()));
+				var log2 = Math.ceil(Math.log(approx) / Math.LN2), delta = log2 <= 48 ? 1 : pow_dbl(2, log2 - 48), approxRes = fromNumber(approx), approxRem = approxRes.mul(divisor);
+				while (approxRem.isNegative() || approxRem.gt(rem)) {
+					approx -= delta;
+					approxRes = fromNumber(approx, this.unsigned);
+					approxRem = approxRes.mul(divisor);
+				}
+				if (approxRes.isZero()) approxRes = ONE;
+				res = res.add(approxRes);
+				rem = rem.sub(approxRem);
+			}
+			return res;
+		};
+		LongPrototype.div = LongPrototype.divide;
+		LongPrototype.modulo = function modulo(divisor) {
+			if (!isLong(divisor)) divisor = fromValue(divisor);
+			if (wasm) return fromBits((this.unsigned ? wasm["rem_u"] : wasm["rem_s"])(this.low, this.high, divisor.low, divisor.high), wasm["get_high"](), this.unsigned);
+			return this.sub(this.div(divisor).mul(divisor));
+		};
+		LongPrototype.mod = LongPrototype.modulo;
+		LongPrototype.rem = LongPrototype.modulo;
+		LongPrototype.not = function not() {
+			return fromBits(~this.low, ~this.high, this.unsigned);
+		};
+		LongPrototype.countLeadingZeros = function countLeadingZeros() {
+			return this.high ? Math.clz32(this.high) : Math.clz32(this.low) + 32;
+		};
+		LongPrototype.clz = LongPrototype.countLeadingZeros;
+		LongPrototype.countTrailingZeros = function countTrailingZeros() {
+			return this.low ? ctz32(this.low) : ctz32(this.high) + 32;
+		};
+		LongPrototype.ctz = LongPrototype.countTrailingZeros;
+		LongPrototype.and = function and(other) {
+			if (!isLong(other)) other = fromValue(other);
+			return fromBits(this.low & other.low, this.high & other.high, this.unsigned);
+		};
+		LongPrototype.or = function or(other) {
+			if (!isLong(other)) other = fromValue(other);
+			return fromBits(this.low | other.low, this.high | other.high, this.unsigned);
+		};
+		LongPrototype.xor = function xor(other) {
+			if (!isLong(other)) other = fromValue(other);
+			return fromBits(this.low ^ other.low, this.high ^ other.high, this.unsigned);
+		};
+		LongPrototype.shiftLeft = function shiftLeft(numBits) {
+			if (isLong(numBits)) numBits = numBits.toInt();
+			if ((numBits &= 63) === 0) return this;
+			else if (numBits < 32) return fromBits(this.low << numBits, this.high << numBits | this.low >>> 32 - numBits, this.unsigned);
+			else return fromBits(0, this.low << numBits - 32, this.unsigned);
+		};
+		LongPrototype.shl = LongPrototype.shiftLeft;
+		LongPrototype.shiftRight = function shiftRight(numBits) {
+			if (isLong(numBits)) numBits = numBits.toInt();
+			if ((numBits &= 63) === 0) return this;
+			else if (numBits < 32) return fromBits(this.low >>> numBits | this.high << 32 - numBits, this.high >> numBits, this.unsigned);
+			else return fromBits(this.high >> numBits - 32, this.high >= 0 ? 0 : -1, this.unsigned);
+		};
+		LongPrototype.shr = LongPrototype.shiftRight;
+		LongPrototype.shiftRightUnsigned = function shiftRightUnsigned(numBits) {
+			if (isLong(numBits)) numBits = numBits.toInt();
+			if ((numBits &= 63) === 0) return this;
+			if (numBits < 32) return fromBits(this.low >>> numBits | this.high << 32 - numBits, this.high >>> numBits, this.unsigned);
+			if (numBits === 32) return fromBits(this.high, 0, this.unsigned);
+			return fromBits(this.high >>> numBits - 32, 0, this.unsigned);
+		};
+		LongPrototype.shru = LongPrototype.shiftRightUnsigned;
+		LongPrototype.shr_u = LongPrototype.shiftRightUnsigned;
+		LongPrototype.rotateLeft = function rotateLeft(numBits) {
+			var b;
+			if (isLong(numBits)) numBits = numBits.toInt();
+			if ((numBits &= 63) === 0) return this;
+			if (numBits === 32) return fromBits(this.high, this.low, this.unsigned);
+			if (numBits < 32) {
+				b = 32 - numBits;
+				return fromBits(this.low << numBits | this.high >>> b, this.high << numBits | this.low >>> b, this.unsigned);
+			}
+			numBits -= 32;
+			b = 32 - numBits;
+			return fromBits(this.high << numBits | this.low >>> b, this.low << numBits | this.high >>> b, this.unsigned);
+		};
+		LongPrototype.rotl = LongPrototype.rotateLeft;
+		LongPrototype.rotateRight = function rotateRight(numBits) {
+			var b;
+			if (isLong(numBits)) numBits = numBits.toInt();
+			if ((numBits &= 63) === 0) return this;
+			if (numBits === 32) return fromBits(this.high, this.low, this.unsigned);
+			if (numBits < 32) {
+				b = 32 - numBits;
+				return fromBits(this.high << b | this.low >>> numBits, this.low << b | this.high >>> numBits, this.unsigned);
+			}
+			numBits -= 32;
+			b = 32 - numBits;
+			return fromBits(this.low << b | this.high >>> numBits, this.high << b | this.low >>> numBits, this.unsigned);
+		};
+		LongPrototype.rotr = LongPrototype.rotateRight;
+		LongPrototype.toSigned = function toSigned() {
+			if (!this.unsigned) return this;
+			return fromBits(this.low, this.high, false);
+		};
+		LongPrototype.toUnsigned = function toUnsigned() {
+			if (this.unsigned) return this;
+			return fromBits(this.low, this.high, true);
+		};
+		LongPrototype.toBytes = function toBytes(le) {
+			return le ? this.toBytesLE() : this.toBytesBE();
+		};
+		LongPrototype.toBytesLE = function toBytesLE() {
+			var hi = this.high, lo = this.low;
+			return [
+				lo & 255,
+				lo >>> 8 & 255,
+				lo >>> 16 & 255,
+				lo >>> 24,
+				hi & 255,
+				hi >>> 8 & 255,
+				hi >>> 16 & 255,
+				hi >>> 24
+			];
+		};
+		LongPrototype.toBytesBE = function toBytesBE() {
+			var hi = this.high, lo = this.low;
+			return [
+				hi >>> 24,
+				hi >>> 16 & 255,
+				hi >>> 8 & 255,
+				hi & 255,
+				lo >>> 24,
+				lo >>> 16 & 255,
+				lo >>> 8 & 255,
+				lo & 255
+			];
+		};
+		Long.fromBytes = function fromBytes(bytes, unsigned, le) {
+			return le ? Long.fromBytesLE(bytes, unsigned) : Long.fromBytesBE(bytes, unsigned);
+		};
+		Long.fromBytesLE = function fromBytesLE(bytes, unsigned) {
+			return new Long(bytes[0] | bytes[1] << 8 | bytes[2] << 16 | bytes[3] << 24, bytes[4] | bytes[5] << 8 | bytes[6] << 16 | bytes[7] << 24, unsigned);
+		};
+		Long.fromBytesBE = function fromBytesBE(bytes, unsigned) {
+			return new Long(bytes[4] << 24 | bytes[5] << 16 | bytes[6] << 8 | bytes[7], bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3], unsigned);
+		};
+		exports$1.default = Long;
+		return "default" in exports$1 ? exports$1.default : exports$1;
+	})({});
+	if (typeof define === "function" && define.amd) define([], function() {
+		return Long;
+	});
+	else if (typeof module === "object" && typeof exports === "object") module.exports = Long;
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/minimal.js
+var require_minimal = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var util = exports;
+	util.asPromise = require_aspromise();
+	util.base64 = require_base64();
+	util.EventEmitter = require_eventemitter();
+	util.float = require_float();
+	util.inquire = require_inquire();
+	util.utf8 = require_utf8();
+	util.pool = require_pool();
+	util.LongBits = require_longbits();
+	util.isNode = Boolean(typeof global !== "undefined" && global && global.process && global.process.versions && global.process.versions.node);
+	util.global = util.isNode && global || typeof window !== "undefined" && window || typeof self !== "undefined" && self || exports;
+	util.emptyArray = Object.freeze ? Object.freeze([]) : [];
+	util.emptyObject = Object.freeze ? Object.freeze({}) : {};
+	util.isInteger = Number.isInteger || function isInteger(value) {
+		return typeof value === "number" && isFinite(value) && Math.floor(value) === value;
+	};
+	util.isString = function isString(value) {
+		return typeof value === "string" || value instanceof String;
+	};
+	util.isObject = function isObject(value) {
+		return value && typeof value === "object";
+	};
+	util.isset = util.isSet = function isSet(obj, prop) {
+		var value = obj[prop];
+		if (value != null && obj.hasOwnProperty(prop)) return typeof value !== "object" || (Array.isArray(value) ? value.length : Object.keys(value).length) > 0;
+		return false;
+	};
+	util.Buffer = (function() {
+		try {
+			var Buffer = util.global.Buffer;
+			return Buffer.prototype.utf8Write ? Buffer : null;
+		} catch (e) {
+			return null;
+		}
+	})();
+	util._Buffer_from = null;
+	util._Buffer_allocUnsafe = null;
+	util.newBuffer = function newBuffer(sizeOrArray) {
+		return typeof sizeOrArray === "number" ? util.Buffer ? util._Buffer_allocUnsafe(sizeOrArray) : new util.Array(sizeOrArray) : util.Buffer ? util._Buffer_from(sizeOrArray) : typeof Uint8Array === "undefined" ? sizeOrArray : new Uint8Array(sizeOrArray);
+	};
+	util.Array = typeof Uint8Array !== "undefined" ? Uint8Array : Array;
+	util.Long = util.global.dcodeIO && util.global.dcodeIO.Long || util.global.Long || (function() {
+		try {
+			var Long = require_umd();
+			return Long && Long.isLong ? Long : null;
+		} catch (e) {
+			return null;
+		}
+	})();
+	util.key2Re = /^(?:true|false|0|1)$/;
+	util.key32Re = /^-?(?:0|[1-9][0-9]*)$/;
+	util.key64Re = /^(?:[\x00-\xff]{8}|-?(?:0|[1-9][0-9]*))$/;
+	util.longToHash = function longToHash(value) {
+		return value ? util.LongBits.from(value).toHash() : util.LongBits.zeroHash;
+	};
+	util.longFromHash = function longFromHash(hash, unsigned) {
+		var bits = util.LongBits.fromHash(hash);
+		if (util.Long) return util.Long.fromBits(bits.lo, bits.hi, unsigned);
+		return bits.toNumber(Boolean(unsigned));
+	};
+	util.longFromKey = function longFromKey(key, unsigned) {
+		return util.key64Re.test(key) && !util.key32Re.test(key) ? util.longFromHash(key, unsigned) : key;
+	};
+	util.boolFromKey = function boolFromKey(key) {
+		return key === "true" || key === "1";
+	};
+	function merge(dst, src, ifNotSet) {
+		for (var keys = Object.keys(src), i = 0; i < keys.length; ++i) if (dst[keys[i]] === void 0 || !ifNotSet) {
+			if (keys[i] !== "__proto__") dst[keys[i]] = src[keys[i]];
+		}
+		return dst;
+	}
+	util.merge = merge;
+	util.nestingLimit = 32;
+	util.recursionLimit = 100;
+	util.makeProp = function makeProp(obj, key, enumerable) {
+		if (Object.prototype.hasOwnProperty.call(obj, key)) return;
+		Object.defineProperty(obj, key, {
+			enumerable: enumerable === void 0 ? true : enumerable,
+			configurable: true,
+			writable: true
+		});
+	};
+	util.lcFirst = function lcFirst(str) {
+		return str.charAt(0).toLowerCase() + str.substring(1);
+	};
+	function newError(name) {
+		function CustomError(message, properties) {
+			if (!(this instanceof CustomError)) return new CustomError(message, properties);
+			Object.defineProperty(this, "message", { get: function() {
+				return message;
+			} });
+			if (Error.captureStackTrace) Error.captureStackTrace(this, CustomError);
+			else Object.defineProperty(this, "stack", { value: (/* @__PURE__ */ new Error()).stack || "" });
+			if (properties) merge(this, properties);
+		}
+		CustomError.prototype = Object.create(Error.prototype, {
+			constructor: {
+				value: CustomError,
+				writable: true,
+				enumerable: false,
+				configurable: true
+			},
+			name: {
+				get: function get() {
+					return name;
+				},
+				set: void 0,
+				enumerable: false,
+				configurable: true
+			},
+			toString: {
+				value: function value() {
+					return this.name + ": " + this.message;
+				},
+				writable: true,
+				enumerable: false,
+				configurable: true
+			}
+		});
+		return CustomError;
+	}
+	util.newError = newError;
+	util.ProtocolError = newError("ProtocolError");
+	util.oneOfGetter = function getOneOf(fieldNames) {
+		var fieldMap = {};
+		for (var i = 0; i < fieldNames.length; ++i) fieldMap[fieldNames[i]] = 1;
+		return function() {
+			for (var keys = Object.keys(this), i = keys.length - 1; i > -1; --i) if (fieldMap[keys[i]] === 1 && this[keys[i]] !== void 0 && this[keys[i]] !== null) return keys[i];
+		};
+	};
+	util.oneOfSetter = function setOneOf(fieldNames) {
+		return function(name) {
+			for (var i = 0; i < fieldNames.length; ++i) if (fieldNames[i] !== name) delete this[fieldNames[i]];
+		};
+	};
+	util.toJSONOptions = {
+		longs: String,
+		enums: String,
+		bytes: String,
+		json: true
+	};
+	util._configure = function() {
+		var Buffer = util.Buffer;
+		if (!Buffer) {
+			util._Buffer_from = util._Buffer_allocUnsafe = null;
+			return;
+		}
+		util._Buffer_from = Buffer.from !== Uint8Array.from && Buffer.from || function Buffer_from(value, encoding) {
+			return new Buffer(value, encoding);
+		};
+		util._Buffer_allocUnsafe = Buffer.allocUnsafe || function Buffer_allocUnsafe(size) {
+			return new Buffer(size);
+		};
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/writer.js
+var require_writer = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Writer;
+	var util = require_minimal();
+	var BufferWriter;
+	var LongBits = util.LongBits, base64 = util.base64, utf8 = util.utf8;
+	function Op(fn, len, val) {
+		this.fn = fn;
+		this.len = len;
+		this.next = void 0;
+		this.val = val;
+	}
+	function noop() {}
+	function State(writer) {
+		this.head = writer.head;
+		this.tail = writer.tail;
+		this.len = writer.len;
+		this.next = writer.states;
+	}
+	function Writer() {
+		this.len = 0;
+		this.head = new Op(noop, 0, 0);
+		this.tail = this.head;
+		this.states = null;
+	}
+	var create = function create() {
+		return util.Buffer ? function create_buffer_setup() {
+			return (Writer.create = function create_buffer() {
+				return new BufferWriter();
+			})();
+		} : function create_array() {
+			return new Writer();
+		};
+	};
+	Writer.create = create();
+	Writer.alloc = function alloc(size) {
+		return new util.Array(size);
+	};
+	if (util.Array !== Array) Writer.alloc = util.pool(Writer.alloc, util.Array.prototype.subarray);
+	Writer.prototype._push = function push(fn, len, val) {
+		this.tail = this.tail.next = new Op(fn, len, val);
+		this.len += len;
+		return this;
+	};
+	function writeByte(val, buf, pos) {
+		buf[pos] = val & 255;
+	}
+	function writeStringAscii(val, buf, pos) {
+		for (var i = 0; i < val.length;) buf[pos++] = val.charCodeAt(i++);
+	}
+	function writeVarint32(val, buf, pos) {
+		while (val > 127) {
+			buf[pos++] = val & 127 | 128;
+			val >>>= 7;
+		}
+		buf[pos] = val;
+	}
+	function VarintOp(len, val) {
+		this.len = len;
+		this.next = void 0;
+		this.val = val;
+	}
+	VarintOp.prototype = Object.create(Op.prototype);
+	VarintOp.prototype.fn = writeVarint32;
+	Writer.prototype.uint32 = function write_uint32(value) {
+		this.len += (this.tail = this.tail.next = new VarintOp((value = value >>> 0) < 128 ? 1 : value < 16384 ? 2 : value < 2097152 ? 3 : value < 268435456 ? 4 : 5, value)).len;
+		return this;
+	};
+	Writer.prototype.int32 = function write_int32(value) {
+		return value < 0 ? this._push(writeVarint64, 10, LongBits.fromNumber(value)) : this.uint32(value);
+	};
+	Writer.prototype.sint32 = function write_sint32(value) {
+		return this.uint32((value << 1 ^ value >> 31) >>> 0);
+	};
+	function writeVarint64(val, buf, pos) {
+		while (val.hi) {
+			buf[pos++] = val.lo & 127 | 128;
+			val.lo = (val.lo >>> 7 | val.hi << 25) >>> 0;
+			val.hi >>>= 7;
+		}
+		while (val.lo > 127) {
+			buf[pos++] = val.lo & 127 | 128;
+			val.lo = val.lo >>> 7;
+		}
+		buf[pos++] = val.lo;
+	}
+	Writer.prototype.uint64 = function write_uint64(value) {
+		var bits = LongBits.from(value);
+		return this._push(writeVarint64, bits.length(), bits);
+	};
+	Writer.prototype.int64 = Writer.prototype.uint64;
+	Writer.prototype.sint64 = function write_sint64(value) {
+		var bits = LongBits.from(value).zzEncode();
+		return this._push(writeVarint64, bits.length(), bits);
+	};
+	Writer.prototype.bool = function write_bool(value) {
+		return this._push(writeByte, 1, value ? 1 : 0);
+	};
+	function writeFixed32(val, buf, pos) {
+		buf[pos] = val & 255;
+		buf[pos + 1] = val >>> 8 & 255;
+		buf[pos + 2] = val >>> 16 & 255;
+		buf[pos + 3] = val >>> 24;
+	}
+	Writer.prototype.fixed32 = function write_fixed32(value) {
+		return this._push(writeFixed32, 4, value >>> 0);
+	};
+	Writer.prototype.sfixed32 = Writer.prototype.fixed32;
+	Writer.prototype.fixed64 = function write_fixed64(value) {
+		var bits = LongBits.from(value);
+		return this._push(writeFixed32, 4, bits.lo)._push(writeFixed32, 4, bits.hi);
+	};
+	Writer.prototype.sfixed64 = Writer.prototype.fixed64;
+	Writer.prototype.float = function write_float(value) {
+		return this._push(util.float.writeFloatLE, 4, value);
+	};
+	Writer.prototype.double = function write_double(value) {
+		return this._push(util.float.writeDoubleLE, 8, value);
+	};
+	var writeBytes = util.Array.prototype.set ? function writeBytes_set(val, buf, pos) {
+		buf.set(val, pos);
+	} : function writeBytes_for(val, buf, pos) {
+		for (var i = 0; i < val.length; ++i) buf[pos + i] = val[i];
+	};
+	Writer.prototype.bytes = function write_bytes(value) {
+		var len = value.length >>> 0;
+		if (!len) return this._push(writeByte, 1, 0);
+		if (util.isString(value)) {
+			var buf = Writer.alloc(len = base64.length(value));
+			base64.decode(value, buf, 0);
+			value = buf;
+		}
+		return this.uint32(len)._push(writeBytes, len, value);
+	};
+	Writer.prototype.raw = function write_raw(value) {
+		var len = value.length >>> 0;
+		return len ? this._push(writeBytes, len, value) : this;
+	};
+	Writer.prototype.string = function write_string(value) {
+		var len = utf8.length(value);
+		return len ? this.uint32(len)._push(len === value.length ? writeStringAscii : utf8.write, len, value) : this._push(writeByte, 1, 0);
+	};
+	Writer.prototype.fork = function fork() {
+		this.states = new State(this);
+		this.head = this.tail = new Op(noop, 0, 0);
+		this.len = 0;
+		return this;
+	};
+	Writer.prototype.reset = function reset() {
+		if (this.states) {
+			this.head = this.states.head;
+			this.tail = this.states.tail;
+			this.len = this.states.len;
+			this.states = this.states.next;
+		} else {
+			this.head = this.tail = new Op(noop, 0, 0);
+			this.len = 0;
+		}
+		return this;
+	};
+	Writer.prototype.ldelim = function ldelim() {
+		var head = this.head, tail = this.tail, len = this.len;
+		this.reset().uint32(len);
+		if (len) {
+			this.tail.next = head.next;
+			this.tail = tail;
+			this.len += len;
+		}
+		return this;
+	};
+	Writer.prototype.finish = function finish() {
+		return this.finishInto(this.constructor.alloc(this.len), 0);
+	};
+	Writer.prototype.finishInto = function finishInto(buf, offset) {
+		if (offset === void 0) offset = 0;
+		var head = this.head.next, pos = offset;
+		while (head) {
+			head.fn(head.val, buf, pos);
+			pos += head.len;
+			head = head.next;
+		}
+		return buf;
+	};
+	Writer._configure = function(BufferWriter_) {
+		BufferWriter = BufferWriter_;
+		Writer.create = create();
+		BufferWriter._configure();
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/writer_buffer.js
+var require_writer_buffer = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = BufferWriter;
+	var Writer = require_writer();
+	(BufferWriter.prototype = Object.create(Writer.prototype)).constructor = BufferWriter;
+	var util = require_minimal();
+	function BufferWriter() {
+		Writer.call(this);
+	}
+	BufferWriter._configure = function() {
+		BufferWriter.alloc = util._Buffer_allocUnsafe;
+		BufferWriter.writeBytesBuffer = util.Buffer && util.Buffer.prototype instanceof Uint8Array && util.Buffer.prototype.set.name === "set" ? function writeBytesBuffer_set(val, buf, pos) {
+			buf.set(val, pos);
+		} : function writeBytesBuffer_copy(val, buf, pos) {
+			if (val.copy) val.copy(buf, pos, 0, val.length);
+			else for (var i = 0; i < val.length;) buf[pos++] = val[i++];
+		};
+	};
+	BufferWriter.prototype.bytes = function write_bytes_buffer(value) {
+		if (util.isString(value)) value = util._Buffer_from(value, "base64");
+		var len = value.length >>> 0;
+		this.uint32(len);
+		if (len) this._push(BufferWriter.writeBytesBuffer, len, value);
+		return this;
+	};
+	BufferWriter.prototype.raw = function write_raw_buffer(value) {
+		var len = value.length >>> 0;
+		return len ? this._push(BufferWriter.writeBytesBuffer, len, value) : this;
+	};
+	function writeStringBufferAscii(val, buf, pos) {
+		for (var i = 0; i < val.length;) buf[pos++] = val.charCodeAt(i++);
+	}
+	function writeStringBuffer(val, buf, pos) {
+		if (val.length < 40) util.utf8.write(val, buf, pos);
+		else if (buf.utf8Write) buf.utf8Write(val, pos);
+		else buf.write(val, pos);
+	}
+	BufferWriter.prototype.string = function write_string_buffer(value) {
+		var len = util.Buffer.byteLength(value);
+		this.uint32(len);
+		if (len) this._push(len === value.length && len < 40 ? writeStringBufferAscii : writeStringBuffer, len, value);
+		return this;
+	};
+	BufferWriter._configure();
+}));
+//#endregion
+//#region node_modules/protobufjs/src/reader.js
+var require_reader = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Reader;
+	var util = require_minimal();
+	var BufferReader;
+	var LongBits = util.LongBits, utf8 = util.utf8;
+	function indexOutOfRange(reader, writeLength) {
+		return RangeError("index out of range: " + reader.pos + " + " + (writeLength || 1) + " > " + reader.len);
+	}
+	function Reader(buffer) {
+		this.buf = buffer;
+		this.pos = 0;
+		this.len = buffer.length;
+	}
+	var create_array = typeof Uint8Array !== "undefined" ? function create_typed_array(buffer) {
+		if (buffer instanceof Uint8Array || Array.isArray(buffer)) return new Reader(buffer);
+		throw Error("illegal buffer");
+	} : function create_array(buffer) {
+		if (Array.isArray(buffer)) return new Reader(buffer);
+		throw Error("illegal buffer");
+	};
+	var create = function create() {
+		return util.Buffer ? function create_buffer_setup(buffer) {
+			return (Reader.create = function create_buffer(buffer) {
+				return util.Buffer.isBuffer(buffer) ? new BufferReader(buffer) : create_array(buffer);
+			})(buffer);
+		} : create_array;
+	};
+	Reader.create = create();
+	Reader.prototype._slice = util.Array.prototype.subarray || util.Array.prototype.slice;
+	Reader.prototype.raw = function read_raw(start, end) {
+		if (Array.isArray(this.buf)) return this.buf.slice(start, end);
+		if (start === end) return new this.buf.constructor(0);
+		return this._slice.call(this.buf, start, end);
+	};
+	Reader.prototype.uint32 = function read_uint32() {
+		var buf = this.buf, pos = this.pos, value = (buf[pos] & 127) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 7) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 14) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 21) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 15) << 28) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		for (var i = 0; i < 5; ++i) {
+			if (pos >= this.len) {
+				this.pos = pos;
+				throw indexOutOfRange(this);
+			}
+			if (buf[pos++] < 128) {
+				this.pos = pos;
+				return value;
+			}
+		}
+		this.pos = pos;
+		throw Error("invalid varint encoding");
+	};
+	Reader.prototype.tag = function read_tag() {
+		var buf = this.buf, pos = this.pos, value = (buf[pos] & 127) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 7) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 14) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 127) << 21) >>> 0;
+		if (buf[pos++] < 128) {
+			this.pos = pos;
+			return value;
+		}
+		value = (value | (buf[pos] & 15) << 28) >>> 0;
+		if (buf[pos] < 128 && (buf[pos] & 112) === 0) {
+			this.pos = pos + 1;
+			return value;
+		}
+		this.pos = pos + 1;
+		throw Error("invalid tag encoding");
+	};
+	Reader.prototype.int32 = function read_int32() {
+		return this.uint32() | 0;
+	};
+	Reader.prototype.sint32 = function read_sint32() {
+		var value = this.uint32();
+		return value >>> 1 ^ -(value & 1) | 0;
+	};
+	function readLongVarint() {
+		var bits = new LongBits(0, 0);
+		var i = 0;
+		if (this.len - this.pos > 4) {
+			for (; i < 4; ++i) {
+				bits.lo = (bits.lo | (this.buf[this.pos] & 127) << i * 7) >>> 0;
+				if (this.buf[this.pos++] < 128) return bits;
+			}
+			bits.lo = (bits.lo | (this.buf[this.pos] & 127) << 28) >>> 0;
+			bits.hi = (bits.hi | (this.buf[this.pos] & 127) >> 4) >>> 0;
+			if (this.buf[this.pos++] < 128) return bits;
+			i = 0;
+		} else {
+			for (; i < 3; ++i) {
+				if (this.pos >= this.len) throw indexOutOfRange(this);
+				bits.lo = (bits.lo | (this.buf[this.pos] & 127) << i * 7) >>> 0;
+				if (this.buf[this.pos++] < 128) return bits;
+			}
+			bits.lo = (bits.lo | (this.buf[this.pos++] & 127) << i * 7) >>> 0;
+			return bits;
+		}
+		if (this.len - this.pos > 4) for (; i < 5; ++i) {
+			bits.hi = (bits.hi | (this.buf[this.pos] & 127) << i * 7 + 3) >>> 0;
+			if (this.buf[this.pos++] < 128) return bits;
+		}
+		else for (; i < 5; ++i) {
+			if (this.pos >= this.len) throw indexOutOfRange(this);
+			bits.hi = (bits.hi | (this.buf[this.pos] & 127) << i * 7 + 3) >>> 0;
+			if (this.buf[this.pos++] < 128) return bits;
+		}
+		throw Error("invalid varint encoding");
+	}
+	Reader.prototype.bool = function read_bool() {
+		var value = false, b;
+		for (var i = 0; i < 10; ++i) {
+			if (this.pos >= this.len) throw indexOutOfRange(this);
+			b = this.buf[this.pos++];
+			if (b & 127) value = true;
+			if (b < 128) return value;
+		}
+		throw Error("invalid varint encoding");
+	};
+	function readFixed32_end(buf, end) {
+		return (buf[end - 4] | buf[end - 3] << 8 | buf[end - 2] << 16 | buf[end - 1] << 24) >>> 0;
+	}
+	Reader.prototype.fixed32 = function read_fixed32() {
+		if (this.pos + 4 > this.len) throw indexOutOfRange(this, 4);
+		return readFixed32_end(this.buf, this.pos += 4);
+	};
+	Reader.prototype.sfixed32 = function read_sfixed32() {
+		if (this.pos + 4 > this.len) throw indexOutOfRange(this, 4);
+		return readFixed32_end(this.buf, this.pos += 4) | 0;
+	};
+	function readFixed64() {
+		if (this.pos + 8 > this.len) throw indexOutOfRange(this, 8);
+		return new LongBits(readFixed32_end(this.buf, this.pos += 4), readFixed32_end(this.buf, this.pos += 4));
+	}
+	Reader.prototype.float = function read_float() {
+		if (this.pos + 4 > this.len) throw indexOutOfRange(this, 4);
+		var value = util.float.readFloatLE(this.buf, this.pos);
+		this.pos += 4;
+		return value;
+	};
+	Reader.prototype.double = function read_double() {
+		if (this.pos + 8 > this.len) throw indexOutOfRange(this, 4);
+		var value = util.float.readDoubleLE(this.buf, this.pos);
+		this.pos += 8;
+		return value;
+	};
+	Reader.prototype.bytes = function read_bytes() {
+		var length = this.uint32(), start = this.pos, end = this.pos + length;
+		if (end > this.len) throw indexOutOfRange(this, length);
+		this.pos = end;
+		return this.raw(start, end);
+	};
+	Reader.prototype.string = function read_string() {
+		var length = this.uint32(), start = this.pos, end = this.pos + length;
+		if (end > this.len) throw indexOutOfRange(this, length);
+		this.pos = end;
+		return utf8.read(this.buf, start, end);
+	};
+	Reader.prototype.skip = function skip(length) {
+		if (typeof length === "number") {
+			if (this.pos + length > this.len) throw indexOutOfRange(this, length);
+			this.pos += length;
+		} else do
+			if (this.pos >= this.len) throw indexOutOfRange(this);
+		while (this.buf[this.pos++] & 128);
+		return this;
+	};
+	Reader.recursionLimit = util.recursionLimit;
+	Reader.prototype.skipType = function(wireType, depth, fieldNumber) {
+		if (depth === void 0) depth = 0;
+		if (depth > Reader.recursionLimit) throw Error("max depth exceeded");
+		if (fieldNumber === 0) throw Error("illegal tag: field number 0");
+		switch (wireType) {
+			case 0:
+				this.skip();
+				break;
+			case 1:
+				this.skip(8);
+				break;
+			case 2:
+				this.skip(this.uint32());
+				break;
+			case 3:
+				while (true) {
+					var tag = this.tag();
+					var nestedField = tag >>> 3;
+					wireType = tag & 7;
+					if (!nestedField) throw Error("illegal tag: field number 0");
+					if (wireType === 4) {
+						if (fieldNumber !== void 0 && nestedField !== fieldNumber) throw Error("invalid end group tag");
+						break;
+					}
+					this.skipType(wireType, depth + 1, nestedField);
+				}
+				break;
+			case 5:
+				this.skip(4);
+				break;
+			default: throw Error("invalid wire type " + wireType + " at offset " + this.pos);
+		}
+		return this;
+	};
+	Reader._configure = function(BufferReader_) {
+		BufferReader = BufferReader_;
+		Reader.create = create();
+		BufferReader._configure();
+		var fn = util.Long ? "toLong" : "toNumber";
+		util.merge(Reader.prototype, {
+			int64: function read_int64() {
+				return readLongVarint.call(this)[fn](false);
+			},
+			uint64: function read_uint64() {
+				return readLongVarint.call(this)[fn](true);
+			},
+			sint64: function read_sint64() {
+				return readLongVarint.call(this).zzDecode()[fn](false);
+			},
+			fixed64: function read_fixed64() {
+				return readFixed64.call(this)[fn](true);
+			},
+			sfixed64: function read_sfixed64() {
+				return readFixed64.call(this)[fn](false);
+			}
+		});
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/reader_buffer.js
+var require_reader_buffer = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = BufferReader;
+	var Reader = require_reader();
+	(BufferReader.prototype = Object.create(Reader.prototype)).constructor = BufferReader;
+	var util = require_minimal();
+	function BufferReader(buffer) {
+		Reader.call(this, buffer);
+	}
+	BufferReader._configure = function() {
+		if (util.Buffer) BufferReader.prototype._slice = util.Buffer.prototype.slice;
+	};
+	BufferReader.prototype.raw = function read_raw_buffer(start, end) {
+		if (start === end) return util.Buffer.alloc(0);
+		return this._slice.call(this.buf, start, end);
+	};
+	BufferReader.prototype.string = function read_string_buffer() {
+		var len = this.uint32(), start = this.pos, end = this.pos + len;
+		if (end > this.len) throw RangeError("index out of range: " + this.pos + " + " + len + " > " + this.len);
+		this.pos = end;
+		return this.buf.utf8Slice ? this.buf.utf8Slice(start, end) : this.buf.toString("utf-8", start, end);
+	};
+	BufferReader._configure();
+}));
+//#endregion
+//#region node_modules/protobufjs/src/rpc/service.js
+var require_service$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Service;
+	var util = require_minimal();
+	(Service.prototype = Object.create(util.EventEmitter.prototype)).constructor = Service;
+	function Service(rpcImpl, requestDelimited, responseDelimited) {
+		if (typeof rpcImpl !== "function") throw TypeError("rpcImpl must be a function");
+		util.EventEmitter.call(this);
+		this.rpcImpl = rpcImpl;
+		this.requestDelimited = Boolean(requestDelimited);
+		this.responseDelimited = Boolean(responseDelimited);
+	}
+	Service.prototype.rpcCall = function rpcCall(method, requestCtor, responseCtor, request, callback) {
+		if (!request) throw TypeError("request must be specified");
+		var self = this;
+		if (!callback) return util.asPromise(rpcCall, self, method, requestCtor, responseCtor, request);
+		if (!self.rpcImpl) {
+			setTimeout(function() {
+				callback(Error("already ended"));
+			}, 0);
+			return;
+		}
+		try {
+			return self.rpcImpl(method, requestCtor[self.requestDelimited ? "encodeDelimited" : "encode"](request).finish(), function rpcCallback(err, response) {
+				if (err) {
+					self.emit("error", err, method);
+					return callback(err);
+				}
+				if (response === null) {
+					self.end(true);
+					return;
+				}
+				if (!(response instanceof responseCtor)) try {
+					response = responseCtor[self.responseDelimited ? "decodeDelimited" : "decode"](response);
+				} catch (err) {
+					self.emit("error", err, method);
+					return callback(err);
+				}
+				self.emit("data", response, method);
+				return callback(null, response);
+			});
+		} catch (err) {
+			self.emit("error", err, method);
+			setTimeout(function() {
+				callback(err);
+			}, 0);
+			return;
+		}
+	};
+	Service.prototype.end = function end(endedByRPC) {
+		if (this.rpcImpl) {
+			if (!endedByRPC) this.rpcImpl(null, null, null);
+			this.rpcImpl = null;
+			this.emit("end").off();
+		}
+		return this;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/rpc.js
+var require_rpc = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var rpc = exports;
+	rpc.Service = require_service$1();
+}));
+//#endregion
+//#region node_modules/protobufjs/src/roots.js
+var require_roots = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = {};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/index-minimal.js
+var require_index_minimal = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var protobuf = exports;
+	protobuf.build = "minimal";
+	protobuf.Writer = require_writer();
+	protobuf.BufferWriter = require_writer_buffer();
+	protobuf.Reader = require_reader();
+	protobuf.BufferReader = require_reader_buffer();
+	protobuf.util = require_minimal();
+	protobuf.rpc = require_rpc();
+	protobuf.roots = require_roots();
+	protobuf.configure = configure;
+	function configure() {
+		protobuf.util._configure();
+		protobuf.Writer._configure(protobuf.BufferWriter);
+		protobuf.Reader._configure(protobuf.BufferReader);
+	}
+	configure();
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/patterns.js
+var require_patterns = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var patterns = exports;
+	patterns.numberRe = /^(?![eE])[0-9]*(?:\.[0-9]*)?(?:[eE][+-]?[0-9]+)?$/;
+	patterns.typeRefRe = /^(?:\.?[a-zA-Z_][a-zA-Z_0-9]*)(?:\.[a-zA-Z_][a-zA-Z_0-9]*)*$/;
+	patterns.reservedRe = /^(?:do|if|in|for|let|new|try|var|case|else|enum|eval|false|null|this|true|void|with|break|catch|class|const|super|throw|while|yield|delete|export|import|public|return|static|switch|typeof|default|extends|finally|package|private|continue|debugger|function|arguments|interface|protected|implements|instanceof)$/;
+	patterns.unsafePropertyRe = /^(?:__proto__|prototype|constructor)$/;
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/codegen.js
+var require_codegen = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = codegen;
+	var reservedRe = require_patterns().reservedRe;
+	function codegen(functionParams, functionName) {
+		if (typeof functionParams === "string") {
+			functionName = functionParams;
+			functionParams = void 0;
+		}
+		var body = [];
+		function Codegen(formatStringOrScope) {
+			if (typeof formatStringOrScope !== "string") {
+				var source = toString();
+				if (codegen.verbose) console.log("codegen: " + source);
+				source = "return " + source;
+				if (formatStringOrScope) {
+					var scopeKeys = Object.keys(formatStringOrScope), scopeParams = new Array(scopeKeys.length + 1), scopeValues = new Array(scopeKeys.length), scopeOffset = 0;
+					while (scopeOffset < scopeKeys.length) {
+						scopeParams[scopeOffset] = scopeKeys[scopeOffset];
+						scopeValues[scopeOffset] = formatStringOrScope[scopeKeys[scopeOffset++]];
+					}
+					scopeParams[scopeOffset] = source;
+					return Function.apply(null, scopeParams).apply(null, scopeValues);
+				}
+				return Function(source)();
+			}
+			var formatParams = new Array(arguments.length - 1), formatOffset = 0;
+			while (formatOffset < formatParams.length) formatParams[formatOffset] = arguments[++formatOffset];
+			formatOffset = 0;
+			formatStringOrScope = formatStringOrScope.replace(/%([%dfijs])/g, function replace($0, $1) {
+				var value = formatParams[formatOffset++];
+				switch ($1) {
+					case "d":
+					case "f": return String(Number(value));
+					case "i": return String(Math.floor(value));
+					case "j": return JSON.stringify(value);
+					case "s": return String(value);
+				}
+				return "%";
+			});
+			if (formatOffset !== formatParams.length) throw Error("parameter count mismatch");
+			body.push(formatStringOrScope);
+			return Codegen;
+		}
+		function toString(functionNameOverride) {
+			return "function " + safeFunctionName(functionNameOverride || functionName) + "(" + (functionParams && functionParams.join(",") || "") + "){\n  " + body.join("\n  ") + "\n}";
+		}
+		Codegen.toString = toString;
+		return Codegen;
+	}
+	codegen.verbose = false;
+	function safeFunctionName(name) {
+		if (!name) return "";
+		name = String(name).replace(/[^\w$]/g, "");
+		if (!name) return "";
+		if (/^\d/.test(name)) name = "_" + name;
+		return reservedRe.test(name) ? name + "_" : name;
+	}
+}));
+//#endregion
+//#region (ignored) node_modules/protobufjs/src/util
+var require_util$1 = /* @__PURE__ */ __commonJSMin((() => {}));
+//#endregion
+//#region node_modules/protobufjs/src/util/fs.js
+var require_fs = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var fs = null;
+	try {
+		fs = require_util$1();
+		if (!fs || !fs.readFile || !fs.readFileSync) fs = null;
+	} catch (e) {}
+	module.exports = fs;
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/fetch.js
+var require_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = fetch;
+	var asPromise = require_aspromise(), fs = require_fs();
+	function fetch(filename, options, callback) {
+		if (typeof options === "function") {
+			callback = options;
+			options = {};
+		} else if (!options) options = {};
+		if (!callback) return asPromise(fetch, this, filename, options);
+		if (!options.xhr && fs && fs.readFile) return fs.readFile(filename, function fetchReadFileCallback(err, contents) {
+			return err && typeof XMLHttpRequest !== "undefined" ? fetch.xhr(filename, options, callback) : err ? callback(err) : callback(null, options.binary ? contents : contents.toString("utf8"));
+		});
+		return fetch.xhr(filename, options, callback);
+	}
+	fetch.xhr = function fetch_xhr(filename, options, callback) {
+		var xhr = new XMLHttpRequest();
+		xhr.onreadystatechange = function fetchOnReadyStateChange() {
+			if (xhr.readyState !== 4) return void 0;
+			if (xhr.status !== 0 && xhr.status !== 200) return callback(Error("status " + xhr.status));
+			if (options.binary) {
+				var buffer = xhr.response;
+				if (!buffer) {
+					buffer = [];
+					for (var i = 0; i < xhr.responseText.length; ++i) buffer.push(xhr.responseText.charCodeAt(i) & 255);
+				}
+				return callback(null, typeof Uint8Array !== "undefined" ? new Uint8Array(buffer) : buffer);
+			}
+			return callback(null, xhr.responseText);
+		};
+		if (options.binary) {
+			if ("overrideMimeType" in xhr) xhr.overrideMimeType("text/plain; charset=x-user-defined");
+			xhr.responseType = "arraybuffer";
+		}
+		xhr.open("GET", filename);
+		xhr.send();
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util/path.js
+var require_path = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var path = exports;
+	var isAbsolute = path.isAbsolute = function isAbsolute(path) {
+		return /^(?:\/|\w+:|\\\\\w+)/.test(path);
+	};
+	var normalize = path.normalize = function normalize(path) {
+		var firstTwoCharacters = path.substring(0, 2);
+		var uncPrefix = "";
+		if (firstTwoCharacters === "\\\\") {
+			uncPrefix = firstTwoCharacters;
+			path = path.substring(2);
+		}
+		path = path.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
+		var parts = path.split("/"), absolute = isAbsolute(path), prefix = "";
+		if (absolute) prefix = parts.shift() + "/";
+		for (var i = 0; i < parts.length;) if (parts[i] === "..") if (i > 0 && parts[i - 1] !== "..") parts.splice(--i, 2);
+		else if (absolute) parts.splice(i, 1);
+		else ++i;
+		else if (parts[i] === ".") parts.splice(i, 1);
+		else ++i;
+		return uncPrefix + prefix + parts.join("/");
+	};
+	path.resolve = function resolve(originPath, includePath, alreadyNormalized) {
+		if (!alreadyNormalized) includePath = normalize(includePath);
+		if (isAbsolute(includePath)) return includePath;
+		if (!alreadyNormalized) originPath = normalize(originPath);
+		return (originPath = originPath.replace(/(?:\/|^)[^/]+$/, "")).length ? normalize(originPath + "/" + includePath) : includePath;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/namespace.js
+var require_namespace = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Namespace;
+	var ReflectionObject = require_object();
+	((Namespace.prototype = Object.create(ReflectionObject.prototype)).constructor = Namespace).className = "Namespace";
+	var Field = require_field(), util = require_util(), OneOf = require_oneof();
+	var Type, Service, Enum;
+	Namespace.fromJSON = function fromJSON(name, json, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > util.recursionLimit) throw Error("max depth exceeded");
+		return new Namespace(name, json.options).addJSON(json.nested, depth);
+	};
+	function arrayToJSON(array, toJSONOptions) {
+		if (!(array && array.length)) return void 0;
+		var obj = {};
+		for (var i = 0; i < array.length; ++i) obj[array[i].name] = array[i].toJSON(toJSONOptions);
+		return obj;
+	}
+	Namespace.arrayToJSON = arrayToJSON;
+	Namespace.isReservedId = function isReservedId(reserved, id) {
+		if (reserved) {
+			for (var i = 0; i < reserved.length; ++i) if (typeof reserved[i] !== "string" && reserved[i][0] <= id && reserved[i][1] > id) return true;
+		}
+		return false;
+	};
+	Namespace.isReservedName = function isReservedName(reserved, name) {
+		if (reserved) {
+			for (var i = 0; i < reserved.length; ++i) if (reserved[i] === name) return true;
+		}
+		return false;
+	};
+	function Namespace(name, options) {
+		ReflectionObject.call(this, name, options);
+		this.nested = void 0;
+		this._nestedArray = null;
+		this._lookupCache = Object.create(null);
+		this._needsRecursiveFeatureResolution = true;
+		this._needsRecursiveResolve = true;
+	}
+	function clearCache(namespace) {
+		namespace._nestedArray = null;
+		namespace._lookupCache = Object.create(null);
+		var parent = namespace;
+		while (parent = parent.parent) parent._lookupCache = Object.create(null);
+		return namespace;
+	}
+	Object.defineProperty(Namespace.prototype, "nestedArray", { get: function() {
+		return this._nestedArray || (this._nestedArray = util.toArray(this.nested));
+	} });
+	Namespace.prototype.toJSON = function toJSON(toJSONOptions) {
+		return util.toObject([
+			"options",
+			this.options,
+			"nested",
+			arrayToJSON(this.nestedArray, toJSONOptions)
+		]);
+	};
+	Namespace.prototype.addJSON = function addJSON(nestedJson, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > util.recursionLimit) throw Error("max depth exceeded");
+		var ns = this;
+		if (nestedJson) for (var names = Object.keys(nestedJson), i = 0, nested; i < names.length; ++i) {
+			nested = nestedJson[names[i]];
+			ns.add((nested.fields !== void 0 ? Type.fromJSON : nested.values !== void 0 ? Enum.fromJSON : nested.methods !== void 0 ? Service.fromJSON : nested.id !== void 0 ? Field.fromJSON : Namespace.fromJSON)(names[i], nested, depth + 1));
+		}
+		return this;
+	};
+	Namespace.prototype.get = function get(name) {
+		return this.nested && Object.prototype.hasOwnProperty.call(this.nested, name) ? this.nested[name] : null;
+	};
+	Namespace.prototype.getEnum = function getEnum(name) {
+		if (this.nested && Object.prototype.hasOwnProperty.call(this.nested, name) && this.nested[name] instanceof Enum) return this.nested[name].values;
+		throw Error("no such enum: " + name);
+	};
+	Namespace.prototype.add = function add(object) {
+		if (!(object instanceof Field && object.extend !== void 0 || object instanceof Type || object instanceof OneOf || object instanceof Enum || object instanceof Service || object instanceof Namespace)) throw TypeError("object must be a valid nested object");
+		if (object.name === "__proto__") return this;
+		if (!this.nested) this.nested = {};
+		else {
+			var prev = this.get(object.name);
+			if (prev) if (prev instanceof Namespace && object instanceof Namespace && !(prev instanceof Type || prev instanceof Service)) {
+				var nested = prev.nestedArray;
+				for (var i = 0; i < nested.length; ++i) object.add(nested[i]);
+				this.remove(prev);
+				if (!this.nested) this.nested = {};
+				object.setOptions(prev.options, true);
+			} else throw Error("duplicate name '" + object.name + "' in " + this);
+		}
+		this.nested[object.name] = object;
+		if (!(this instanceof Type || this instanceof Service || this instanceof Enum || this instanceof Field)) {
+			if (!object._edition) object._edition = object._defaultEdition;
+		}
+		this._needsRecursiveFeatureResolution = true;
+		this._needsRecursiveResolve = true;
+		var parent = this;
+		while (parent = parent.parent) {
+			parent._needsRecursiveFeatureResolution = true;
+			parent._needsRecursiveResolve = true;
+		}
+		object.onAdd(this);
+		return clearCache(this);
+	};
+	Namespace.prototype.remove = function remove(object) {
+		if (!(object instanceof ReflectionObject)) throw TypeError("object must be a ReflectionObject");
+		if (object.parent !== this) throw Error(object + " is not a member of " + this);
+		delete this.nested[object.name];
+		if (!Object.keys(this.nested).length) this.nested = void 0;
+		object.onRemove(this);
+		return clearCache(this);
+	};
+	Namespace.prototype.define = function define(path, json) {
+		if (util.isString(path)) path = path.split(".");
+		else if (!Array.isArray(path)) throw TypeError("illegal path");
+		if (path && path.length && path[0] === "") throw Error("path must be relative");
+		if (path.length > util.recursionLimit) throw Error("max depth exceeded");
+		var ptr = this;
+		while (path.length > 0) {
+			var part = path.shift();
+			if (ptr.nested && ptr.nested[part]) {
+				ptr = ptr.nested[part];
+				if (!(ptr instanceof Namespace)) throw Error("path conflicts with non-namespace objects");
+			} else ptr.add(ptr = new Namespace(part));
+		}
+		if (json) ptr.addJSON(json);
+		return ptr;
+	};
+	Namespace.prototype.resolveAll = function resolveAll() {
+		if (!this._needsRecursiveResolve) return this;
+		if (this._needsRecursiveFeatureResolution) this._resolveFeaturesRecursive(this._edition);
+		var nested = this.nestedArray, i = 0;
+		this.resolve();
+		while (i < nested.length) if (nested[i] instanceof Namespace) nested[i++].resolveAll();
+		else nested[i++].resolve();
+		this._needsRecursiveResolve = false;
+		return this;
+	};
+	Namespace.prototype._resolveFeaturesRecursive = function _resolveFeaturesRecursive(edition) {
+		if (!this._needsRecursiveFeatureResolution) return this;
+		this._needsRecursiveFeatureResolution = false;
+		edition = this._edition || edition;
+		ReflectionObject.prototype._resolveFeaturesRecursive.call(this, edition);
+		this.nestedArray.forEach((nested) => {
+			nested._resolveFeaturesRecursive(edition);
+		});
+		return this;
+	};
+	Namespace.prototype.lookup = function lookup(path, filterTypes, parentAlreadyChecked) {
+		if (typeof filterTypes === "boolean") {
+			parentAlreadyChecked = filterTypes;
+			filterTypes = void 0;
+		} else if (filterTypes && !Array.isArray(filterTypes)) filterTypes = [filterTypes];
+		if (util.isString(path) && path.length) {
+			if (path === ".") return this.root;
+			path = path.split(".");
+		} else if (!path.length) return this;
+		var flatPath = path.join(".");
+		if (path[0] === "") return this.root.lookup(path.slice(1), filterTypes);
+		var found = this.root._fullyQualifiedObjects && this.root._fullyQualifiedObjects["." + flatPath];
+		if (found && (!filterTypes || filterTypes.indexOf(found.constructor) > -1)) return found;
+		found = this._lookupImpl(path, flatPath);
+		if (found && (!filterTypes || filterTypes.indexOf(found.constructor) > -1)) return found;
+		if (parentAlreadyChecked) return null;
+		var current = this;
+		while (current.parent) {
+			found = current.parent._lookupImpl(path, flatPath);
+			if (found && (!filterTypes || filterTypes.indexOf(found.constructor) > -1)) return found;
+			current = current.parent;
+		}
+		return null;
+	};
+	Namespace.prototype._lookupImpl = function lookup(path, flatPath) {
+		if (Object.prototype.hasOwnProperty.call(this._lookupCache, flatPath)) return this._lookupCache[flatPath];
+		var found = this.get(path[0]);
+		var exact = null;
+		if (found) {
+			if (path.length === 1) exact = found;
+			else if (found instanceof Namespace) {
+				path = path.slice(1);
+				exact = found._lookupImpl(path, path.join("."));
+			}
+		} else for (var i = 0; i < this.nestedArray.length; ++i) if (this._nestedArray[i] instanceof Namespace && (found = this._nestedArray[i]._lookupImpl(path, flatPath))) {
+			exact = found;
+			break;
+		}
+		this._lookupCache[flatPath] = exact;
+		return exact;
+	};
+	Namespace.prototype.lookupType = function lookupType(path) {
+		var found = this.lookup(path, [Type]);
+		if (!found) throw Error("no such type: " + path);
+		return found;
+	};
+	Namespace.prototype.lookupEnum = function lookupEnum(path) {
+		var found = this.lookup(path, [Enum]);
+		if (!found) throw Error("no such Enum '" + path + "' in " + this);
+		return found;
+	};
+	Namespace.prototype.lookupTypeOrEnum = function lookupTypeOrEnum(path) {
+		var found = this.lookup(path, [Type, Enum]);
+		if (!found) throw Error("no such Type or Enum '" + path + "' in " + this);
+		return found;
+	};
+	Namespace.prototype.lookupService = function lookupService(path) {
+		var found = this.lookup(path, [Service]);
+		if (!found) throw Error("no such Service '" + path + "' in " + this);
+		return found;
+	};
+	Namespace._configure = function(Type_, Service_, Enum_) {
+		Type = Type_;
+		Service = Service_;
+		Enum = Enum_;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/mapfield.js
+var require_mapfield = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = MapField;
+	var Field = require_field();
+	((MapField.prototype = Object.create(Field.prototype)).constructor = MapField).className = "MapField";
+	var types = require_types(), util = require_util();
+	function MapField(name, id, keyType, type, options, comment) {
+		Field.call(this, name, id, type, void 0, void 0, options, comment);
+		if (!util.isString(keyType)) throw TypeError("keyType must be a string");
+		this.keyType = keyType;
+		this.resolvedKeyType = null;
+		this.map = true;
+	}
+	MapField.fromJSON = function fromJSON(name, json) {
+		return new MapField(name, json.id, json.keyType, json.type, json.options, json.comment);
+	};
+	MapField.prototype.toJSON = function toJSON(toJSONOptions) {
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"keyType",
+			this.keyType,
+			"type",
+			this.type,
+			"id",
+			this.id,
+			"extend",
+			this.extend,
+			"options",
+			this.options,
+			"comment",
+			keepComments ? this.comment : void 0
+		]);
+	};
+	MapField.prototype.resolve = function resolve() {
+		if (this.resolved) return this;
+		if (types.mapKey[this.keyType] === void 0) throw Error("invalid key type: " + this.keyType);
+		return Field.prototype.resolve.call(this);
+	};
+	MapField.d = function decorateMapField(fieldId, fieldKeyType, fieldValueType) {
+		if (typeof fieldValueType === "function") fieldValueType = util.decorateType(fieldValueType).name;
+		else if (fieldValueType && typeof fieldValueType === "object") fieldValueType = util.decorateEnum(fieldValueType).name;
+		return function mapFieldDecorator(prototype, fieldName) {
+			util.decorateType(prototype.constructor).add(new MapField(fieldName, fieldId, fieldKeyType, fieldValueType));
+		};
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/method.js
+var require_method = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Method;
+	var ReflectionObject = require_object();
+	((Method.prototype = Object.create(ReflectionObject.prototype)).constructor = Method).className = "Method";
+	var util = require_util();
+	function Method(name, type, requestType, responseType, requestStream, responseStream, options, comment, parsedOptions) {
+		if (util.isObject(requestStream)) {
+			options = requestStream;
+			requestStream = responseStream = void 0;
+		} else if (util.isObject(responseStream)) {
+			options = responseStream;
+			responseStream = void 0;
+		}
+		if (!(type === void 0 || util.isString(type))) throw TypeError("type must be a string");
+		if (!util.isString(requestType)) throw TypeError("requestType must be a string");
+		if (!util.isString(responseType)) throw TypeError("responseType must be a string");
+		ReflectionObject.call(this, name, options);
+		this.type = type || "rpc";
+		this.requestType = requestType;
+		this.requestStream = requestStream ? true : void 0;
+		this.responseType = responseType;
+		this.responseStream = responseStream ? true : void 0;
+		this.resolvedRequestType = null;
+		this.resolvedResponseType = null;
+		this.comment = comment;
+		this.parsedOptions = parsedOptions;
+	}
+	Method.fromJSON = function fromJSON(name, json) {
+		return new Method(name, json.type, json.requestType, json.responseType, json.requestStream, json.responseStream, json.options, json.comment, json.parsedOptions);
+	};
+	Method.prototype.toJSON = function toJSON(toJSONOptions) {
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"type",
+			this.type !== "rpc" && this.type || void 0,
+			"requestType",
+			this.requestType,
+			"requestStream",
+			this.requestStream,
+			"responseType",
+			this.responseType,
+			"responseStream",
+			this.responseStream,
+			"options",
+			this.options,
+			"comment",
+			keepComments ? this.comment : void 0,
+			"parsedOptions",
+			this.parsedOptions
+		]);
+	};
+	Method.prototype.resolve = function resolve() {
+		if (this.resolved) return this;
+		this.resolvedRequestType = this.parent.lookupType(this.requestType);
+		this.resolvedResponseType = this.parent.lookupType(this.responseType);
+		return ReflectionObject.prototype.resolve.call(this);
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/service.js
+var require_service = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Service;
+	var Namespace = require_namespace();
+	((Service.prototype = Object.create(Namespace.prototype)).constructor = Service).className = "Service";
+	var Method = require_method(), util = require_util(), rpc = require_rpc();
+	var reservedRe = util.patterns.reservedRe;
+	function Service(name, options) {
+		Namespace.call(this, name, options);
+		this.methods = {};
+		this._methodsArray = null;
+	}
+	Service.fromJSON = function fromJSON(name, json, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > util.recursionLimit) throw Error("max depth exceeded");
+		var service = new Service(name, json.options);
+		if (json.methods) for (var names = Object.keys(json.methods), i = 0; i < names.length; ++i) service.add(Method.fromJSON(names[i], json.methods[names[i]]));
+		if (json.nested) service.addJSON(json.nested, depth);
+		if (json.edition) service._edition = json.edition;
+		service.comment = json.comment;
+		service._defaultEdition = "proto3";
+		return service;
+	};
+	Service.prototype.toJSON = function toJSON(toJSONOptions) {
+		var inherited = Namespace.prototype.toJSON.call(this, toJSONOptions);
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"edition",
+			this._editionToJSON(),
+			"options",
+			inherited && inherited.options || void 0,
+			"methods",
+			Namespace.arrayToJSON(this.methodsArray, toJSONOptions) || {},
+			"nested",
+			inherited && inherited.nested || void 0,
+			"comment",
+			keepComments ? this.comment : void 0
+		]);
+	};
+	Object.defineProperty(Service.prototype, "methodsArray", { get: function() {
+		return this._methodsArray || (this._methodsArray = util.toArray(this.methods));
+	} });
+	function clearCache(service) {
+		service._methodsArray = null;
+		return service;
+	}
+	Service.prototype.get = function get(name) {
+		return Object.prototype.hasOwnProperty.call(this.methods, name) ? this.methods[name] : Namespace.prototype.get.call(this, name);
+	};
+	Service.prototype.resolveAll = function resolveAll() {
+		if (!this._needsRecursiveResolve) return this;
+		Namespace.prototype.resolve.call(this);
+		var methods = this.methodsArray;
+		for (var i = 0; i < methods.length; ++i) methods[i].resolve();
+		return this;
+	};
+	Service.prototype._resolveFeaturesRecursive = function _resolveFeaturesRecursive(edition) {
+		if (!this._needsRecursiveFeatureResolution) return this;
+		edition = this._edition || edition;
+		Namespace.prototype._resolveFeaturesRecursive.call(this, edition);
+		this.methodsArray.forEach((method) => {
+			method._resolveFeaturesRecursive(edition);
+		});
+		return this;
+	};
+	Service.prototype.add = function add(object) {
+		if (this.get(object.name)) throw Error("duplicate name '" + object.name + "' in " + this);
+		if (object instanceof Method) {
+			if (object.name === "__proto__") return this;
+			this.methods[object.name] = object;
+			object.parent = this;
+			return clearCache(this);
+		}
+		return Namespace.prototype.add.call(this, object);
+	};
+	Service.prototype.remove = function remove(object) {
+		if (object instanceof Method) {
+			if (this.methods[object.name] !== object) throw Error(object + " is not a member of " + this);
+			delete this.methods[object.name];
+			object.parent = null;
+			return clearCache(this);
+		}
+		return Namespace.prototype.remove.call(this, object);
+	};
+	Service.prototype.create = function create(rpcImpl, requestDelimited, responseDelimited) {
+		var rpcService = new rpc.Service(rpcImpl, requestDelimited, responseDelimited);
+		for (var i = 0, method; i < this.methodsArray.length; ++i) {
+			var methodName = util.lcFirst((method = this._methodsArray[i]).resolve().name).replace(/[^$\w_]/g, "");
+			rpcService[methodName] = util.codegen(["r", "c"], reservedRe.test(methodName) ? methodName + "_" : methodName)("return this.rpcCall(m,q,s,r,c)")({
+				m: method,
+				q: method.resolvedRequestType.ctor,
+				s: method.resolvedResponseType.ctor
+			});
+		}
+		return rpcService;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/message.js
+var require_message = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Message;
+	var util = require_minimal();
+	function Message(properties) {
+		if (properties) {
+			for (var keys = Object.keys(properties), i = 0; i < keys.length; ++i) if (properties[keys[i]] != null && keys[i] !== "__proto__") this[keys[i]] = properties[keys[i]];
+		}
+	}
+	Message.create = function create(properties) {
+		return this.$type.create(properties);
+	};
+	Message.encode = function encode(message, writer) {
+		return this.$type.encode(message, writer);
+	};
+	Message.encodeDelimited = function encodeDelimited(message, writer) {
+		return this.$type.encodeDelimited(message, writer);
+	};
+	Message.decode = function decode(reader) {
+		return this.$type.decode(reader);
+	};
+	Message.decodeDelimited = function decodeDelimited(reader) {
+		return this.$type.decodeDelimited(reader);
+	};
+	Message.verify = function verify(message) {
+		return this.$type.verify(message);
+	};
+	Message.fromObject = function fromObject(object) {
+		return this.$type.fromObject(object);
+	};
+	Message.toObject = function toObject(message, options) {
+		return this.$type.toObject(message, options);
+	};
+	Message.prototype.toJSON = function toJSON() {
+		return this.$type.toObject(this, util.toJSONOptions);
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/decoder.js
+var require_decoder = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = decoder;
+	var Enum = require_enum(), types = require_types(), util = require_util();
+	function missing(field) {
+		return "missing required '" + field.name + "'";
+	}
+	function decoder(mtype) {
+		var hasMapField = false, hasImplicitPresenceField = false, i = 0;
+		for (; i < mtype.fieldsArray.length; ++i) {
+			var pfield = mtype._fieldsArray[i];
+			if (pfield.map) hasMapField = true;
+			if (!pfield.repeated && !pfield.map && !pfield.hasPresence) hasImplicitPresenceField = true;
+		}
+		var gen = util.codegen([
+			"r",
+			"l",
+			"z",
+			"q",
+			"g"
+		], mtype.name + "$decode")("if(!(r instanceof Reader))")("r=Reader.create(r)")("if(q===undefined)q=0")("if(q>Reader.recursionLimit)")("throw Error(\"max depth exceeded\")")("var c=l===undefined?r.len:r.pos+l,m=g||new C" + (hasMapField ? ",k,v" : hasImplicitPresenceField ? ",v" : ""))("while(r.pos<c){")("var s=r.pos")("var t=r.tag()")("if(t===z){")("z=undefined")("break")("}");
+		if (mtype.fieldsArray.length) gen("var u=t&7")("switch(t>>>=3){");
+		for (i = 0; i < mtype.fieldsArray.length; ++i) {
+			var field = mtype._fieldsArray[i].resolve(), type = field.resolvedType instanceof Enum ? "int32" : field.type, ref = "m" + util.safeProp(field.name);
+			if (field.map) {
+				gen("case %i:{", field.id)("if(u!==2)")("break")("if(%s===util.emptyObject)", ref)("%s={}", ref)("var c2=r.uint32()+r.pos");
+				if (types.defaults[field.keyType] !== void 0) gen("k=%j", types.defaults[field.keyType]);
+				else gen("k=null");
+				if (types.defaults[type] !== void 0) gen("v=%j", types.defaults[type]);
+				else gen("v=null");
+				gen("while(r.pos<c2){")("var t2=r.tag()")("u=t2&7")("switch(t2>>>=3){")("case 1:")("if(u!==%i)", types.mapKey[field.keyType])("break")("k=r.%s()", field.keyType)("continue")("case 2:")("if(u!==%i)", types.basic[type] === void 0 ? 2 : types.basic[type])("break");
+				if (types.basic[type] === void 0) gen("v=types[%i].decode(r,r.uint32(),undefined,q+1)", i);
+				else gen("v=r.%s()", type);
+				gen("continue")("}")("r.skipType(u,q,t2)")("}");
+				var val = types.basic[type] === void 0 ? "v||new types[" + i + "].ctor" : "v";
+				if (types.long[field.keyType] !== void 0) gen("%s[typeof k===\"object\"?util.longToHash(k):k]=%s", ref, val);
+				else {
+					if (field.keyType === "string") gen("if(k===\"__proto__\")")("util.makeProp(%s,k)", ref);
+					gen("%s[k]=%s", ref, val);
+				}
+			} else if (field.repeated) {
+				gen("case %i:", field.id)("{");
+				if (types.packed[type] !== void 0) gen("if(u===2){")("if(!(%s&&%s.length))", ref, ref)("%s=[]", ref)("var c2=r.uint32()+r.pos")("while(r.pos<c2)")("%s.push(r.%s())", ref, type)("continue")("}");
+				gen("if(u!==%i)", types.basic[type] === void 0 ? field.delimited ? 3 : 2 : types.basic[type])("break")("if(!(%s&&%s.length))", ref, ref)("%s=[]", ref);
+				if (types.basic[type] === void 0) if (field.delimited) gen("%s.push(types[%i].decode(r,undefined,%i,q+1))", ref, i, field.id * 8 + 4);
+				else gen("%s.push(types[%i].decode(r,r.uint32(),undefined,q+1))", ref, i);
+				else gen("%s.push(r.%s())", ref, type);
+			} else if (types.basic[type] === void 0) {
+				gen("case %i:{", field.id)("if(u!==%i)", field.delimited ? 3 : 2)("break");
+				if (field.delimited) gen("%s=types[%i].decode(r,undefined,%i,q+1,%s)", ref, i, field.id * 8 + 4, ref);
+				else gen("%s=types[%i].decode(r,r.uint32(),undefined,q+1,%s)", ref, i, ref);
+			} else if (field.hasPresence) gen("case %i:{", field.id)("if(u!==%i)", types.basic[type])("break")("%s=r.%s()", ref, type);
+			else {
+				gen("case %i:{", field.id)("if(u!==%i)", types.basic[type])("break");
+				if (field.resolvedType instanceof Enum && field.typeDefault !== 0) gen("if((v=r.%s())!==%j)", type, field.typeDefault);
+				else if (type === "string" || type === "bytes") gen("if((v=r.%s()).length)", type);
+				else if (types.long[type] !== void 0) gen("if(typeof(v=r.%s())===\"object\"?v.low||v.high:v!==0)", type);
+				else if (type === "double" || type === "float") gen("if((v=r.%s())!==0)", type);
+				else gen("if(v=r.%s())", type);
+				gen("%s=v", ref)("else")("delete %s", ref);
+			}
+			if (field.partOf) gen("m%s=%j", util.safeProp(field.partOf.name), field.name);
+			gen("continue")("}");
+		}
+		if (i) gen("}");
+		gen("r.skipType(%s,q,t)", i ? "u" : "t&7")("util.makeProp(m,\"$unknowns\",false);")("(m.$unknowns||(m.$unknowns=[])).push(r.raw(s,r.pos))")("}")("if(z!==undefined)")("throw Error(\"missing end group\")");
+		for (i = 0; i < mtype._fieldsArray.length; ++i) {
+			var rfield = mtype._fieldsArray[i];
+			if (rfield.required) gen("if(!m.hasOwnProperty(%j))", rfield.name)("throw util.ProtocolError(%j,{instance:m})", missing(rfield));
+		}
+		return gen("return m");
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/verifier.js
+var require_verifier = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = verifier;
+	var Enum = require_enum(), util = require_util();
+	function invalid(field, expected) {
+		return field.name + ": " + expected + (field.repeated && expected !== "array" ? "[]" : field.map && expected !== "object" ? "{k:" + field.keyType + "}" : "") + " expected";
+	}
+	function genVerifyValue(gen, field, fieldIndex, ref) {
+		if (field.resolvedType) if (field.resolvedType instanceof Enum) {
+			gen("switch(%s){", ref)("default:")("return%j", invalid(field, "enum value"));
+			for (var keys = Object.keys(field.resolvedType.values), j = 0; j < keys.length; ++j) gen("case %i:", field.resolvedType.values[keys[j]]);
+			gen("break")("}");
+		} else gen("{")("var e=types[%i].verify(%s,q+1);", fieldIndex, ref)("if(e)")("return%j+e", field.name + ".")("}");
+		else switch (field.type) {
+			case "int32":
+			case "uint32":
+			case "sint32":
+			case "fixed32":
+			case "sfixed32":
+				gen("if(!util.isInteger(%s))", ref)("return%j", invalid(field, "integer"));
+				break;
+			case "int64":
+			case "uint64":
+			case "sint64":
+			case "fixed64":
+			case "sfixed64":
+				gen("if(!util.isInteger(%s)&&!(%s&&util.isInteger(%s.low)&&util.isInteger(%s.high)))", ref, ref, ref, ref)("return%j", invalid(field, "integer|Long"));
+				break;
+			case "float":
+			case "double":
+				gen("if(typeof %s!==\"number\")", ref)("return%j", invalid(field, "number"));
+				break;
+			case "bool":
+				gen("if(typeof %s!==\"boolean\")", ref)("return%j", invalid(field, "boolean"));
+				break;
+			case "string":
+				gen("if(!util.isString(%s))", ref)("return%j", invalid(field, "string"));
+				break;
+			case "bytes":
+				gen("if(!(%s&&typeof %s.length===\"number\"||util.isString(%s)))", ref, ref, ref)("return%j", invalid(field, "buffer"));
+				break;
+		}
+		return gen;
+	}
+	function genVerifyKey(gen, field, ref) {
+		switch (field.keyType) {
+			case "int32":
+			case "uint32":
+			case "sint32":
+			case "fixed32":
+			case "sfixed32":
+				gen("if(!util.key32Re.test(%s))", ref)("return%j", invalid(field, "integer key"));
+				break;
+			case "int64":
+			case "uint64":
+			case "sint64":
+			case "fixed64":
+			case "sfixed64":
+				gen("if(!util.key64Re.test(%s))", ref)("return%j", invalid(field, "integer|Long key"));
+				break;
+			case "bool":
+				gen("if(!util.key2Re.test(%s))", ref)("return%j", invalid(field, "boolean key"));
+				break;
+		}
+		return gen;
+	}
+	function verifier(mtype) {
+		var gen = util.codegen(["m", "q"], mtype.name + "$verify")("if(typeof m!==\"object\"||m===null)")("return%j", "object expected")("if(q===undefined)q=0")("if(q>util.recursionLimit)")("return%j", "max depth exceeded");
+		var oneofs = mtype.oneofsArray, seenFirstField = {};
+		if (oneofs.length) gen("var p={}");
+		for (var i = 0; i < mtype.fieldsArray.length; ++i) {
+			var field = mtype._fieldsArray[i].resolve(), ref = "m" + util.safeProp(field.name);
+			if (field.optional) gen("if(%s!=null&&m.hasOwnProperty(%j)){", ref, field.name);
+			if (field.map) {
+				gen("if(!util.isObject(%s))", ref)("return%j", invalid(field, "object"))("var k=Object.keys(%s)", ref)("for(var i=0;i<k.length;++i){");
+				genVerifyKey(gen, field, "k[i]");
+				genVerifyValue(gen, field, i, ref + "[k[i]]")("}");
+			} else if (field.repeated) {
+				gen("if(!Array.isArray(%s))", ref)("return%j", invalid(field, "array"))("for(var i=0;i<%s.length;++i){", ref);
+				genVerifyValue(gen, field, i, ref + "[i]")("}");
+			} else {
+				if (field.partOf) {
+					var oneofProp = util.safeProp(field.partOf.name);
+					if (seenFirstField[field.partOf.name] === 1) gen("if(p%s===1)", oneofProp)("return%j", field.partOf.name + ": multiple values");
+					seenFirstField[field.partOf.name] = 1;
+					gen("p%s=1", oneofProp);
+				}
+				genVerifyValue(gen, field, i, ref);
+			}
+			if (field.optional) gen("}");
+		}
+		return gen("return null");
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/converter.js
+var require_converter = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var converter = exports;
+	var Enum = require_enum(), types = require_types(), util = require_util();
+	function genValuePartial_fromObject(gen, field, fieldIndex, prop) {
+		var defaultAlreadyEmitted = false;
+		if (field.resolvedType) if (field.resolvedType instanceof Enum) {
+			gen("switch(d%s){", prop);
+			for (var values = field.resolvedType.values, keys = Object.keys(values), i = 0; i < keys.length; ++i) {
+				if (values[keys[i]] === field.typeDefault && !defaultAlreadyEmitted) {
+					gen("default:")("if(typeof d%s===\"number\"){m%s=d%s;break}", prop, prop, prop);
+					if (!field.repeated) gen("break");
+					defaultAlreadyEmitted = true;
+				}
+				gen("case%j:", keys[i])("case %i:", values[keys[i]])("m%s=%j", prop, values[keys[i]])("break");
+			}
+			gen("}");
+		} else gen("if(typeof d%s!==\"object\")", prop)("throw TypeError(%j)", field.fullName + ": object expected")("m%s=types[%i].fromObject(d%s,q+1)", prop, fieldIndex, prop);
+		else {
+			var isUnsigned = false;
+			switch (field.type) {
+				case "double":
+				case "float":
+					gen("m%s=Number(d%s)", prop, prop);
+					break;
+				case "uint32":
+				case "fixed32":
+					gen("m%s=d%s>>>0", prop, prop);
+					break;
+				case "int32":
+				case "sint32":
+				case "sfixed32":
+					gen("m%s=d%s|0", prop, prop);
+					break;
+				case "uint64": isUnsigned = true;
+				case "int64":
+				case "sint64":
+				case "fixed64":
+				case "sfixed64":
+					gen("if(util.Long)")("(m%s=util.Long.fromValue(d%s)).unsigned=%j", prop, prop, isUnsigned)("else if(typeof d%s===\"string\")", prop)("m%s=parseInt(d%s,10)", prop, prop)("else if(typeof d%s===\"number\")", prop)("m%s=d%s", prop, prop)("else if(typeof d%s===\"object\")", prop)("m%s=new util.LongBits(d%s.low>>>0,d%s.high>>>0).toNumber(%s)", prop, prop, prop, isUnsigned ? "true" : "");
+					break;
+				case "bytes":
+					gen("if(typeof d%s===\"string\")", prop)("util.base64.decode(d%s,m%s=util.newBuffer(util.base64.length(d%s)),0)", prop, prop, prop)("else if(d%s.length>=0)", prop)("m%s=d%s", prop, prop);
+					break;
+				case "string":
+					gen("m%s=String(d%s)", prop, prop);
+					break;
+				case "bool":
+					gen("m%s=Boolean(d%s)", prop, prop);
+					break;
+			}
+		}
+		return gen;
+	}
+	converter.fromObject = function fromObject(mtype) {
+		var fields = mtype.fieldsArray;
+		var gen = util.codegen(["d", "q"], mtype.name + "$fromObject")("if(d instanceof C)")("return d")("if(q===undefined)q=0")("if(q>util.recursionLimit)")("throw Error(\"max depth exceeded\")");
+		if (!fields.length) return gen("return new C");
+		gen("var m=new C");
+		for (var i = 0; i < fields.length; ++i) {
+			var field = fields[i].resolve(), prop = util.safeProp(field.name), implicitPresence = !field.hasPresence && !field.repeated && !field.map && (field.resolvedType instanceof Enum || types.basic[field.type] !== void 0);
+			if (field.map) {
+				gen("if(d%s){", prop)("if(typeof d%s!==\"object\")", prop)("throw TypeError(%j)", field.fullName + ": object expected")("m%s={}", prop)("for(var ks=Object.keys(d%s),i=0;i<ks.length;++i){", prop);
+				gen("if(ks[i]===\"__proto__\")")("util.makeProp(m%s,ks[i])", prop);
+				genValuePartial_fromObject(gen, field, i, prop + "[ks[i]]")("}")("}");
+			} else if (field.repeated) {
+				gen("if(d%s){", prop)("if(!Array.isArray(d%s))", prop)("throw TypeError(%j)", field.fullName + ": array expected")("m%s=Array(d%s.length)", prop, prop)("for(var i=0;i<d%s.length;++i){", prop);
+				genValuePartial_fromObject(gen, field, i, prop + "[i]")("}")("}");
+			} else {
+				if (!(field.resolvedType instanceof Enum)) gen("if(d%s!=null){", prop);
+				if (implicitPresence) if (field.resolvedType instanceof Enum) gen("if(d%s!==%j&&(typeof d%s!==\"string\"||types[%i].values[d%s]!==%j)){", prop, field.typeDefault, prop, i, prop, field.typeDefault);
+				else if (field.type === "string") gen("if(typeof d%s!==\"string\"||d%s.length){", prop, prop);
+				else if (field.type === "bytes") gen("if(d%s.length){", prop);
+				else if (field.type === "bool") gen("if(d%s){", prop);
+				else if (types.long[field.type] !== void 0) gen("if(typeof d%s===\"object\"?d%s.low||d%s.high:Number(d%s)!==0){", prop, prop, prop, prop);
+				else gen("if(Number(d%s)!==0){", prop);
+				genValuePartial_fromObject(gen, field, i, prop);
+				if (implicitPresence) gen("}");
+				if (!(field.resolvedType instanceof Enum)) gen("}");
+			}
+		}
+		return gen("return m");
+	};
+	function genValuePartial_toObject(gen, field, fieldIndex, dstProp, srcProp) {
+		if (!srcProp) srcProp = dstProp;
+		if (field.resolvedType) if (field.resolvedType instanceof Enum) gen("d%s=o.enums===String?(types[%i].values[m%s]===undefined?m%s:types[%i].values[m%s]):m%s", dstProp, fieldIndex, srcProp, srcProp, fieldIndex, srcProp, srcProp);
+		else gen("d%s=types[%i].toObject(m%s,o)", dstProp, fieldIndex, srcProp);
+		else {
+			var isUnsigned = false;
+			switch (field.type) {
+				case "double":
+				case "float":
+					gen("d%s=o.json&&!isFinite(m%s)?String(m%s):m%s", dstProp, srcProp, srcProp, srcProp);
+					break;
+				case "uint64": isUnsigned = true;
+				case "int64":
+				case "sint64":
+				case "fixed64":
+				case "sfixed64":
+					gen("if(typeof m%s===\"number\")", srcProp)("d%s=o.longs===String?String(m%s):m%s", dstProp, srcProp, srcProp)("else")("d%s=o.longs===String?util.Long.prototype.toString.call(m%s):o.longs===Number?new util.LongBits(m%s.low>>>0,m%s.high>>>0).toNumber(%s):m%s", dstProp, srcProp, srcProp, srcProp, isUnsigned ? "true" : "", srcProp);
+					break;
+				case "bytes":
+					gen("d%s=o.bytes===String?util.base64.encode(m%s,0,m%s.length):o.bytes===Array?Array.prototype.slice.call(m%s):m%s", dstProp, srcProp, srcProp, srcProp, srcProp);
+					break;
+				default:
+					gen("d%s=m%s", dstProp, srcProp);
+					break;
+			}
+		}
+		return gen;
+	}
+	converter.toObject = function toObject(mtype) {
+		var fields = mtype.fieldsArray.slice().sort(util.compareFieldsById);
+		if (!fields.length) return util.codegen()("return {}");
+		var gen = util.codegen(["m", "o"], mtype.name + "$toObject")("if(!o)")("o={}")("var d={}");
+		var repeatedFields = [], mapFields = [], normalFields = [], i = 0;
+		for (; i < fields.length; ++i) if (!fields[i].partOf) (fields[i].resolve().repeated ? repeatedFields : fields[i].map ? mapFields : normalFields).push(fields[i]);
+		if (repeatedFields.length) {
+			gen("if(o.arrays||o.defaults){");
+			for (i = 0; i < repeatedFields.length; ++i) gen("d%s=[]", util.safeProp(repeatedFields[i].name));
+			gen("}");
+		}
+		if (mapFields.length) {
+			gen("if(o.objects||o.defaults){");
+			for (i = 0; i < mapFields.length; ++i) gen("d%s={}", util.safeProp(mapFields[i].name));
+			gen("}");
+		}
+		if (normalFields.length) {
+			gen("if(o.defaults){");
+			for (i = 0; i < normalFields.length; ++i) {
+				var field = normalFields[i], prop = util.safeProp(field.name);
+				if (field.resolvedType instanceof Enum) gen("d%s=o.enums===String?%j:%j", prop, field.resolvedType.valuesById[field.typeDefault], field.typeDefault);
+				else if (field.long) gen("if(util.Long){")("var n=new util.Long(%i,%i,%j)", field.typeDefault.low, field.typeDefault.high, field.typeDefault.unsigned)("d%s=o.longs===String?n.toString():o.longs===Number?n.toNumber():n", prop)("}else")("d%s=o.longs===String?%j:%i", prop, field.typeDefault.toString(), field.typeDefault.toNumber());
+				else if (field.bytes) {
+					var arrayDefault = Array.prototype.slice.call(field.typeDefault);
+					gen("if(o.bytes===String)d%s=%j", prop, String.fromCharCode.apply(String, field.typeDefault))("else{")("d%s=%j", prop, arrayDefault)("if(o.bytes!==Array)d%s=util.newBuffer(d%s)", prop, prop)("}");
+				} else gen("d%s=%j", prop, field.typeDefault);
+			}
+			gen("}");
+		}
+		var hasKs2 = false;
+		for (i = 0; i < fields.length; ++i) {
+			var field = fields[i], index = mtype._fieldsArray.indexOf(field), prop = util.safeProp(field.name);
+			if (field.map) {
+				if (!hasKs2) {
+					hasKs2 = true;
+					gen("var ks2");
+				}
+				gen("if(m%s&&(ks2=Object.keys(m%s)).length){", prop, prop)("d%s={}", prop);
+				var longKey = types.long[field.keyType] !== void 0, srcProp = prop + "[ks2[j]]";
+				gen("for(var j=0;j<ks2.length;++j){");
+				if (longKey) gen("var k2=util.longFromKey(ks2[j],%j).toString()", field.keyType === "uint64" || field.keyType === "fixed64");
+				gen("if(ks2[j]===\"__proto__\")")("util.makeProp(d%s,ks2[j])", prop);
+				genValuePartial_toObject(gen, field, index, longKey ? prop + "[k2]" : srcProp, srcProp)("}");
+			} else if (field.repeated) {
+				gen("if(m%s&&m%s.length){", prop, prop)("d%s=Array(m%s.length)", prop, prop)("for(var j=0;j<m%s.length;++j){", prop);
+				genValuePartial_toObject(gen, field, index, prop + "[j]")("}");
+			} else {
+				gen("if(m%s!=null&&m.hasOwnProperty(%j)){", prop, field.name);
+				genValuePartial_toObject(gen, field, index, prop);
+				if (field.partOf) gen("if(o.oneofs)")("d%s=%j", util.safeProp(field.partOf.name), field.name);
+			}
+			gen("}");
+		}
+		return gen("return d");
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/wrappers.js
+var require_wrappers = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var wrappers = exports;
+	var Message = require_message();
+	wrappers[".google.protobuf.Any"] = {
+		fromObject: function(object, depth) {
+			if (object && object["@type"]) {
+				var name = object["@type"].substring(object["@type"].lastIndexOf("/") + 1);
+				var type = this.lookup(name);
+				if (type) {
+					var type_url = object["@type"].charAt(0) === "." ? object["@type"].slice(1) : object["@type"];
+					if (type_url.indexOf("/") === -1) type_url = "/" + type_url;
+					var nextDepth = depth === void 0 ? 1 : depth + 1;
+					return this.create({
+						type_url,
+						value: type.encode(type.fromObject(object, nextDepth)).finish()
+					});
+				}
+			}
+			return this.fromObject(object, depth);
+		},
+		toObject: function(message, options) {
+			var googleApi = "type.googleapis.com/";
+			var prefix = "";
+			var name = "";
+			if (options && options.json && message.type_url && message.value) {
+				name = message.type_url.substring(message.type_url.lastIndexOf("/") + 1);
+				prefix = message.type_url.substring(0, message.type_url.lastIndexOf("/") + 1);
+				var type = this.lookup(name);
+				if (type) message = type.decode(message.value);
+			}
+			if (!(message instanceof this.ctor) && message instanceof Message) {
+				var object = message.$type.toObject(message, options);
+				var messageName = message.$type.fullName[0] === "." ? message.$type.fullName.slice(1) : message.$type.fullName;
+				if (prefix === "") prefix = googleApi;
+				name = prefix + messageName;
+				object["@type"] = name;
+				return object;
+			}
+			return this.toObject(message, options);
+		}
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/type.js
+var require_type = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Type;
+	var Namespace = require_namespace();
+	((Type.prototype = Object.create(Namespace.prototype)).constructor = Type).className = "Type";
+	var Enum = require_enum(), OneOf = require_oneof(), Field = require_field(), MapField = require_mapfield(), Service = require_service(), Message = require_message(), Reader = require_reader(), Writer = require_writer(), util = require_util(), encoder = require_encoder(), decoder = require_decoder(), verifier = require_verifier(), converter = require_converter(), wrappers = require_wrappers();
+	function Type(name, options) {
+		name = name.replace(/\W/g, "");
+		Namespace.call(this, name, options);
+		this.fields = {};
+		this.oneofs = void 0;
+		this.extensions = void 0;
+		this.reserved = void 0;
+		this.group = void 0;
+		this._fieldsById = null;
+		this._fieldsArray = null;
+		this._oneofsArray = null;
+		this._ctor = null;
+	}
+	Object.defineProperties(Type.prototype, {
+		fieldsById: { get: function() {
+			if (this._fieldsById) return this._fieldsById;
+			this._fieldsById = {};
+			for (var names = Object.keys(this.fields), i = 0; i < names.length; ++i) {
+				var field = this.fields[names[i]], id = field.id;
+				if (this._fieldsById[id]) throw Error("duplicate id " + id + " in " + this);
+				this._fieldsById[id] = field;
+			}
+			return this._fieldsById;
+		} },
+		fieldsArray: { get: function() {
+			return this._fieldsArray || (this._fieldsArray = util.toArray(this.fields));
+		} },
+		oneofsArray: { get: function() {
+			return this._oneofsArray || (this._oneofsArray = util.toArray(this.oneofs));
+		} },
+		ctor: {
+			get: function() {
+				return this._ctor || (this.ctor = Type.generateConstructor(this)());
+			},
+			set: function(ctor) {
+				var prototype = ctor.prototype;
+				if (!(prototype instanceof Message)) {
+					(ctor.prototype = new Message()).constructor = ctor;
+					util.merge(ctor.prototype, prototype);
+				}
+				ctor.$type = ctor.prototype.$type = this;
+				util.merge(ctor, Message, true);
+				this._ctor = ctor;
+				delete this.decode;
+				delete this.fromObject;
+				var i = 0;
+				for (var field; i < this.fieldsArray.length; ++i) {
+					field = this._fieldsArray[i].resolve();
+					ctor.prototype[field.name] = field.defaultValue;
+				}
+				var ctorProperties = {};
+				for (i = 0; i < this.oneofsArray.length; ++i) ctorProperties[this._oneofsArray[i].resolve().name] = {
+					get: util.oneOfGetter(this._oneofsArray[i].oneof),
+					set: util.oneOfSetter(this._oneofsArray[i].oneof)
+				};
+				if (i) Object.defineProperties(ctor.prototype, ctorProperties);
+			}
+		}
+	});
+	Type.generateConstructor = function generateConstructor(mtype) {
+		var gen = util.codegen(["p"], mtype.name);
+		for (var i = 0, field; i < mtype.fieldsArray.length; ++i) if ((field = mtype._fieldsArray[i]).map) gen("this%s={}", util.safeProp(field.name));
+		else if (field.repeated) gen("this%s=[]", util.safeProp(field.name));
+		return gen("if(p)for(var ks=Object.keys(p),i=0;i<ks.length;++i)if(p[ks[i]]!=null&&ks[i]!==\"__proto__\")")("this[ks[i]]=p[ks[i]]");
+	};
+	function clearCache(type) {
+		type._fieldsById = type._fieldsArray = type._oneofsArray = null;
+		delete type.encode;
+		delete type.decode;
+		delete type.verify;
+		return type;
+	}
+	Type.fromJSON = function fromJSON(name, json, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > util.nestingLimit) throw Error("max depth exceeded");
+		var type = new Type(name, json.options);
+		type.extensions = json.extensions;
+		type.reserved = json.reserved;
+		var names = Object.keys(json.fields), i = 0;
+		for (; i < names.length; ++i) type.add((typeof json.fields[names[i]].keyType !== "undefined" ? MapField.fromJSON : Field.fromJSON)(names[i], json.fields[names[i]]));
+		if (json.oneofs) for (names = Object.keys(json.oneofs), i = 0; i < names.length; ++i) type.add(OneOf.fromJSON(names[i], json.oneofs[names[i]]));
+		if (json.nested) for (names = Object.keys(json.nested), i = 0; i < names.length; ++i) {
+			var nested = json.nested[names[i]];
+			type.add((nested.id !== void 0 ? Field.fromJSON : nested.fields !== void 0 ? Type.fromJSON : nested.values !== void 0 ? Enum.fromJSON : nested.methods !== void 0 ? Service.fromJSON : Namespace.fromJSON)(names[i], nested, depth + 1));
+		}
+		if (json.extensions && json.extensions.length) type.extensions = json.extensions;
+		if (json.reserved && json.reserved.length) type.reserved = json.reserved;
+		if (json.group) type.group = true;
+		if (json.comment) type.comment = json.comment;
+		if (json.edition) type._edition = json.edition;
+		type._defaultEdition = "proto3";
+		return type;
+	};
+	Type.prototype.toJSON = function toJSON(toJSONOptions) {
+		var inherited = Namespace.prototype.toJSON.call(this, toJSONOptions);
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"edition",
+			this._editionToJSON(),
+			"options",
+			inherited && inherited.options || void 0,
+			"oneofs",
+			Namespace.arrayToJSON(this.oneofsArray, toJSONOptions),
+			"fields",
+			Namespace.arrayToJSON(this.fieldsArray.filter(function(obj) {
+				return !obj.declaringField;
+			}), toJSONOptions) || {},
+			"extensions",
+			this.extensions && this.extensions.length ? this.extensions : void 0,
+			"reserved",
+			this.reserved && this.reserved.length ? this.reserved : void 0,
+			"group",
+			this.group || void 0,
+			"nested",
+			inherited && inherited.nested || void 0,
+			"comment",
+			keepComments ? this.comment : void 0
+		]);
+	};
+	Type.prototype.resolveAll = function resolveAll() {
+		if (!this._needsRecursiveResolve) return this;
+		Namespace.prototype.resolveAll.call(this);
+		var oneofs = this.oneofsArray;
+		i = 0;
+		while (i < oneofs.length) oneofs[i++].resolve();
+		var fields = this.fieldsArray, i = 0;
+		while (i < fields.length) fields[i++].resolve();
+		return this;
+	};
+	Type.prototype._resolveFeaturesRecursive = function _resolveFeaturesRecursive(edition) {
+		if (!this._needsRecursiveFeatureResolution) return this;
+		edition = this._edition || edition;
+		Namespace.prototype._resolveFeaturesRecursive.call(this, edition);
+		this.oneofsArray.forEach((oneof) => {
+			oneof._resolveFeatures(edition);
+		});
+		this.fieldsArray.forEach((field) => {
+			field._resolveFeatures(edition);
+		});
+		return this;
+	};
+	Type.prototype.get = function get(name) {
+		if (Object.prototype.hasOwnProperty.call(this.fields, name)) return this.fields[name];
+		if (this.oneofs && Object.prototype.hasOwnProperty.call(this.oneofs, name)) return this.oneofs[name];
+		if (this.nested && Object.prototype.hasOwnProperty.call(this.nested, name)) return this.nested[name];
+		return null;
+	};
+	Type.prototype.add = function add(object) {
+		if (this.get(object.name)) throw Error("duplicate name '" + object.name + "' in " + this);
+		if (object instanceof Field && object.extend === void 0) {
+			if (this._fieldsById ? this._fieldsById[object.id] : this.fieldsById[object.id]) throw Error("duplicate id " + object.id + " in " + this);
+			if (this.isReservedId(object.id)) throw Error("id " + object.id + " is reserved in " + this);
+			if (this.isReservedName(object.name)) throw Error("name '" + object.name + "' is reserved in " + this);
+			if (object.name === "__proto__") return this;
+			if (object.parent) object.parent.remove(object);
+			this.fields[object.name] = object;
+			object.message = this;
+			object.onAdd(this);
+			return clearCache(this);
+		}
+		if (object instanceof OneOf) {
+			if (object.name === "__proto__") return this;
+			if (!this.oneofs) this.oneofs = {};
+			this.oneofs[object.name] = object;
+			object.onAdd(this);
+			return clearCache(this);
+		}
+		return Namespace.prototype.add.call(this, object);
+	};
+	Type.prototype.remove = function remove(object) {
+		if (object instanceof Field && object.extend === void 0) {
+			if (!this.fields || this.fields[object.name] !== object) throw Error(object + " is not a member of " + this);
+			delete this.fields[object.name];
+			object.parent = null;
+			object.onRemove(this);
+			return clearCache(this);
+		}
+		if (object instanceof OneOf) {
+			if (!this.oneofs || this.oneofs[object.name] !== object) throw Error(object + " is not a member of " + this);
+			delete this.oneofs[object.name];
+			object.parent = null;
+			object.onRemove(this);
+			return clearCache(this);
+		}
+		return Namespace.prototype.remove.call(this, object);
+	};
+	Type.prototype.isReservedId = function isReservedId(id) {
+		return Namespace.isReservedId(this.reserved, id);
+	};
+	Type.prototype.isReservedName = function isReservedName(name) {
+		return Namespace.isReservedName(this.reserved, name);
+	};
+	Type.prototype.create = function create(properties) {
+		return new this.ctor(properties);
+	};
+	Type.prototype.setup = function setup() {
+		var fullName = this.fullName, types = [];
+		for (var i = 0; i < this.fieldsArray.length; ++i) types.push(this._fieldsArray[i].resolve().resolvedType);
+		this.encode = encoder(this)({
+			Writer,
+			types,
+			util
+		});
+		this.decode = decoder(this)({
+			Reader,
+			types,
+			util,
+			C: this.ctor
+		});
+		this.verify = verifier(this)({
+			types,
+			util
+		});
+		this.fromObject = converter.fromObject(this)({
+			types,
+			util,
+			C: this.ctor
+		});
+		this.toObject = converter.toObject(this)({
+			types,
+			util
+		});
+		var wrapper = wrappers[fullName];
+		if (wrapper) {
+			var wrapperThis = Object.create(this);
+			wrapperThis._ctor = this.ctor;
+			wrapperThis.fromObject = this.fromObject;
+			this.fromObject = wrapper.fromObject.bind(wrapperThis);
+			wrapperThis.toObject = this.toObject;
+			this.toObject = wrapper.toObject.bind(wrapperThis);
+		}
+		return this;
+	};
+	Type.prototype.encode = function encode_setup(message, writer) {
+		return this.setup().encode(message, writer);
+	};
+	Type.prototype.encodeDelimited = function encodeDelimited(message, writer) {
+		return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+	};
+	Type.prototype.decode = function decode_setup(reader, length) {
+		return this.setup().decode.apply(this, arguments);
+	};
+	Type.prototype.decodeDelimited = function decodeDelimited(reader) {
+		if (!(reader instanceof Reader)) reader = Reader.create(reader);
+		return this.decode(reader, reader.uint32());
+	};
+	Type.prototype.verify = function verify_setup(message) {
+		return this.setup().verify.apply(this, arguments);
+	};
+	Type.prototype.fromObject = function fromObject(object) {
+		return this.setup().fromObject.apply(this, arguments);
+	};
+	Type.prototype.toObject = function toObject(message, options) {
+		return this.setup().toObject(message, options);
+	};
+	Type.prototype.getTypeUrl = function getTypeUrl(prefix) {
+		if (prefix === void 0) prefix = "type.googleapis.com";
+		var fullName = this.fullName;
+		return prefix + "/" + (fullName.charAt(0) === "." ? fullName.substring(1) : fullName);
+	};
+	Type.d = function decorateType(typeName) {
+		return function typeDecorator(target) {
+			util.decorateType(target, typeName);
+		};
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/root.js
+var require_root = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Root;
+	var Namespace = require_namespace();
+	((Root.prototype = Object.create(Namespace.prototype)).constructor = Root).className = "Root";
+	var Field = require_field(), Enum = require_enum(), OneOf = require_oneof(), util = require_util();
+	var Type, parse, common;
+	function Root(options) {
+		Namespace.call(this, "", options);
+		this.deferred = [];
+		this.files = [];
+		this._edition = "proto2";
+		this._fullyQualifiedObjects = {};
+	}
+	Root.fromJSON = function fromJSON(json, root, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > util.recursionLimit) throw Error("max depth exceeded");
+		if (!root) root = new Root();
+		if (json.options) root.setOptions(json.options);
+		return root.addJSON(json.nested, depth).resolveAll();
+	};
+	Root.prototype.resolvePath = util.path.resolve;
+	Root.prototype.fetch = util.fetch;
+	function SYNC() {}
+	Root.prototype.load = function load(filename, options, callback) {
+		if (typeof options === "function") {
+			callback = options;
+			options = void 0;
+		}
+		var self = this;
+		if (!callback) return util.asPromise(load, self, filename, options);
+		var sync = callback === SYNC;
+		function finish(err, root) {
+			if (!callback) return;
+			if (sync) throw err;
+			if (root) root.resolveAll();
+			var cb = callback;
+			callback = null;
+			cb(err, root);
+		}
+		function getBundledFileName(filename) {
+			var idx = filename.lastIndexOf("google/protobuf/");
+			if (idx > -1) {
+				var altname = filename.substring(idx);
+				if (Object.prototype.hasOwnProperty.call(common, altname)) return altname;
+			}
+			if (Object.prototype.hasOwnProperty.call(common, filename)) return filename;
+			return null;
+		}
+		function process(filename, source) {
+			try {
+				if (util.isString(source) && source.charAt(0) === "{") source = JSON.parse(source);
+				if (!util.isString(source)) self.setOptions(source.options).addJSON(source.nested);
+				else {
+					parse.filename = filename;
+					var parsed = parse(source, self, options), resolved, i = 0;
+					if (parsed.imports) {
+						for (; i < parsed.imports.length; ++i) if (resolved = getBundledFileName(parsed.imports[i]) || self.resolvePath(filename, parsed.imports[i])) fetch(resolved);
+					}
+					if (parsed.weakImports) {
+						for (i = 0; i < parsed.weakImports.length; ++i) if (resolved = getBundledFileName(parsed.weakImports[i]) || self.resolvePath(filename, parsed.weakImports[i])) fetch(resolved, true);
+					}
+				}
+			} catch (err) {
+				finish(err);
+			}
+			if (!sync && !queued) finish(null, self);
+		}
+		function fetch(filename, weak) {
+			filename = getBundledFileName(filename) || filename;
+			if (self.files.indexOf(filename) > -1) return;
+			self.files.push(filename);
+			if (Object.prototype.hasOwnProperty.call(common, filename)) {
+				if (sync) process(filename, common[filename]);
+				else {
+					++queued;
+					setTimeout(function() {
+						--queued;
+						process(filename, common[filename]);
+					});
+				}
+				return;
+			}
+			if (sync) {
+				var source;
+				try {
+					source = util.fs.readFileSync(filename).toString("utf8");
+				} catch (err) {
+					if (!weak) finish(err);
+					return;
+				}
+				process(filename, source);
+			} else {
+				++queued;
+				self.fetch(filename, function(err, source) {
+					--queued;
+					if (!callback) return;
+					if (err) {
+						if (!weak) finish(err);
+						else if (!queued) finish(null, self);
+						return;
+					}
+					process(filename, source);
+				});
+			}
+		}
+		var queued = 0;
+		if (util.isString(filename)) filename = [filename];
+		for (var i = 0, resolved; i < filename.length; ++i) if (resolved = self.resolvePath("", filename[i])) fetch(resolved);
+		if (sync) {
+			self.resolveAll();
+			return self;
+		}
+		if (!queued) finish(null, self);
+		return self;
+	};
+	Root.prototype.loadSync = function loadSync(filename, options) {
+		if (!util.isNode) throw Error("not supported");
+		return this.load(filename, options, SYNC);
+	};
+	Root.prototype.resolveAll = function resolveAll() {
+		if (!this._needsRecursiveResolve) return this;
+		if (this.deferred.length) throw Error("unresolvable extensions: " + this.deferred.map(function(field) {
+			return "'extend " + field.extend + "' in " + field.parent.fullName;
+		}).join(", "));
+		return Namespace.prototype.resolveAll.call(this);
+	};
+	var exposeRe = /^[A-Z]/;
+	function tryHandleExtension(root, field) {
+		var extendedType = field.parent.lookup(field.extend);
+		if (extendedType) {
+			var sisterField = new Field(field.fullName, field.id, field.type, field.rule, void 0, field.options);
+			if (extendedType.get(sisterField.name)) return true;
+			sisterField.declaringField = field;
+			field.extensionField = sisterField;
+			extendedType.add(sisterField);
+			return true;
+		}
+		return false;
+	}
+	Root.prototype._handleAdd = function _handleAdd(object) {
+		if (object instanceof Field) {
+			if (object.extend !== void 0 && !object.extensionField) {
+				if (!tryHandleExtension(this, object)) this.deferred.push(object);
+			}
+		} else if (object instanceof Enum) {
+			if (exposeRe.test(object.name)) object.parent[object.name] = object.values;
+		} else if (!(object instanceof OneOf)) {
+			if (object instanceof Type) for (var i = 0; i < this.deferred.length;) if (tryHandleExtension(this, this.deferred[i])) this.deferred.splice(i, 1);
+			else ++i;
+			for (var j = 0; j < object.nestedArray.length; ++j) this._handleAdd(object._nestedArray[j]);
+			if (exposeRe.test(object.name)) object.parent[object.name] = object;
+		}
+		if (object instanceof Type || object instanceof Enum || object instanceof Field) this._fullyQualifiedObjects[object.fullName] = object;
+	};
+	Root.prototype._handleRemove = function _handleRemove(object) {
+		if (object instanceof Field) {
+			if (object.extend !== void 0) if (object.extensionField) {
+				object.extensionField.parent.remove(object.extensionField);
+				object.extensionField = null;
+			} else {
+				var index = this.deferred.indexOf(object);
+				if (index > -1) this.deferred.splice(index, 1);
+			}
+		} else if (object instanceof Enum) {
+			if (exposeRe.test(object.name)) delete object.parent[object.name];
+		} else if (object instanceof Namespace) {
+			for (var i = 0; i < object.nestedArray.length; ++i) this._handleRemove(object._nestedArray[i]);
+			if (exposeRe.test(object.name)) delete object.parent[object.name];
+		}
+		delete this._fullyQualifiedObjects[object.fullName];
+	};
+	Root._configure = function(Type_, parse_, common_) {
+		Type = Type_;
+		parse = parse_;
+		common = common_;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/util.js
+var require_util = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var util = module.exports = require_minimal();
+	var roots = require_roots();
+	var Type, Enum;
+	util.codegen = require_codegen();
+	util.fetch = require_fetch();
+	util.path = require_path();
+	util.patterns = require_patterns();
+	var reservedRe = util.patterns.reservedRe, unsafePropertyRe = util.patterns.unsafePropertyRe;
+	util.fs = require_fs();
+	util.toArray = function toArray(object) {
+		if (object) {
+			var keys = Object.keys(object), array = new Array(keys.length), index = 0;
+			while (index < keys.length) array[index] = object[keys[index++]];
+			return array;
+		}
+		return [];
+	};
+	util.toObject = function toObject(array) {
+		var object = {}, index = 0;
+		while (index < array.length) {
+			var key = array[index++], val = array[index++];
+			if (val !== void 0) object[key] = val;
+		}
+		return object;
+	};
+	util.isReserved = function isReserved(name) {
+		return reservedRe.test(name);
+	};
+	util.safeProp = function safeProp(prop) {
+		if (!/^[$\w_]+$/.test(prop) || reservedRe.test(prop)) return "[" + JSON.stringify(prop) + "]";
+		return "." + prop;
+	};
+	util.ucFirst = function ucFirst(str) {
+		return str.charAt(0).toUpperCase() + str.substring(1);
+	};
+	var camelCaseRe = /_([a-z])/g;
+	util.camelCase = function camelCase(str) {
+		return str.substring(0, 1) + str.substring(1).replace(camelCaseRe, function($0, $1) {
+			return $1.toUpperCase();
+		});
+	};
+	util.compareFieldsById = function compareFieldsById(a, b) {
+		return a.id - b.id;
+	};
+	util.decorateType = function decorateType(ctor, typeName) {
+		if (ctor.$type) {
+			if (typeName && ctor.$type.name !== typeName) {
+				util.decorateRoot.remove(ctor.$type);
+				ctor.$type.name = typeName;
+				util.decorateRoot.add(ctor.$type);
+			}
+			return ctor.$type;
+		}
+		if (!Type) Type = require_type();
+		var type = new Type(typeName || ctor.name);
+		util.decorateRoot.add(type);
+		type.ctor = ctor;
+		Object.defineProperty(ctor, "$type", {
+			value: type,
+			enumerable: false
+		});
+		Object.defineProperty(ctor.prototype, "$type", {
+			value: type,
+			enumerable: false
+		});
+		return type;
+	};
+	var decorateEnumIndex = 0;
+	util.decorateEnum = function decorateEnum(object) {
+		if (object.$type) return object.$type;
+		if (!Enum) Enum = require_enum();
+		var enm = new Enum("Enum" + decorateEnumIndex++, object);
+		util.decorateRoot.add(enm);
+		Object.defineProperty(object, "$type", {
+			value: enm,
+			enumerable: false
+		});
+		return enm;
+	};
+	util.setProperty = function setProperty(dst, path, value, ifNotSet) {
+		function setProp(dst, path, value) {
+			var part = path.shift();
+			if (unsafePropertyRe.test(part)) return dst;
+			if (path.length > 0) dst[part] = setProp(dst[part] || {}, path, value);
+			else {
+				var prevValue = dst[part];
+				if (prevValue && ifNotSet) return dst;
+				if (prevValue) value = [].concat(prevValue).concat(value);
+				dst[part] = value;
+			}
+			return dst;
+		}
+		if (typeof dst !== "object") throw TypeError("dst must be an object");
+		if (!path) throw TypeError("path must be specified");
+		path = path.split(".");
+		if (path.length > util.recursionLimit) throw Error("max depth exceeded");
+		return setProp(dst, path, value);
+	};
+	Object.defineProperty(util, "decorateRoot", { get: function() {
+		return roots["decorated"] || (roots["decorated"] = new (require_root())());
+	} });
+}));
+//#endregion
+//#region node_modules/protobufjs/src/types.js
+var require_types = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var types = exports;
+	var util = require_util();
+	var s = [
+		"double",
+		"float",
+		"int32",
+		"uint32",
+		"sint32",
+		"fixed32",
+		"sfixed32",
+		"int64",
+		"uint64",
+		"sint64",
+		"fixed64",
+		"sfixed64",
+		"bool",
+		"string",
+		"bytes"
+	];
+	function bake(values, offset) {
+		var i = 0, o = Object.create(null);
+		offset |= 0;
+		while (i < values.length) o[s[i + offset]] = values[i++];
+		return o;
+	}
+	types.basic = bake([
+		1,
+		5,
+		0,
+		0,
+		0,
+		5,
+		5,
+		0,
+		0,
+		0,
+		1,
+		1,
+		0,
+		2,
+		2
+	]);
+	types.defaults = bake([
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		0,
+		false,
+		"",
+		util.emptyArray,
+		null
+	]);
+	types.long = bake([
+		0,
+		0,
+		0,
+		1,
+		1
+	], 7);
+	types.mapKey = bake([
+		0,
+		0,
+		0,
+		5,
+		5,
+		0,
+		0,
+		0,
+		1,
+		1,
+		0,
+		2
+	], 2);
+	types.packed = bake([
+		1,
+		5,
+		0,
+		0,
+		0,
+		5,
+		5,
+		0,
+		0,
+		0,
+		1,
+		1,
+		0
+	]);
+}));
+//#endregion
+//#region node_modules/protobufjs/src/field.js
+var require_field = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Field;
+	var ReflectionObject = require_object();
+	((Field.prototype = Object.create(ReflectionObject.prototype)).constructor = Field).className = "Field";
+	var Enum = require_enum(), types = require_types(), util = require_util();
+	var Type;
+	var ruleRe = /^required|optional|repeated$/;
+	Field.fromJSON = function fromJSON(name, json) {
+		var field = new Field(name, json.id, json.type, json.rule, json.extend, json.options, json.comment);
+		if (json.edition) field._edition = json.edition;
+		field._defaultEdition = "proto3";
+		return field;
+	};
+	function Field(name, id, type, rule, extend, options, comment) {
+		if (util.isObject(rule)) {
+			comment = extend;
+			options = rule;
+			rule = extend = void 0;
+		} else if (util.isObject(extend)) {
+			comment = options;
+			options = extend;
+			extend = void 0;
+		}
+		ReflectionObject.call(this, name, options);
+		if (!util.isInteger(id) || id < 0) throw TypeError("id must be a non-negative integer");
+		if (!util.isString(type)) throw TypeError("type must be a string");
+		if (rule !== void 0 && !ruleRe.test(rule = rule.toString().toLowerCase())) throw TypeError("rule must be a string rule");
+		if (extend !== void 0 && !util.isString(extend)) throw TypeError("extend must be a string");
+		if (rule === "proto3_optional") rule = "optional";
+		this.rule = rule && rule !== "optional" ? rule : void 0;
+		this.type = type;
+		this.id = id;
+		this.extend = extend || void 0;
+		this.repeated = rule === "repeated";
+		this.map = false;
+		this.message = null;
+		this.partOf = null;
+		this.typeDefault = null;
+		this.defaultValue = null;
+		this.long = util.Long ? types.long[type] !== void 0 : false;
+		this.bytes = type === "bytes";
+		this.resolvedType = null;
+		this.extensionField = null;
+		this.declaringField = null;
+		this.comment = comment;
+	}
+	Object.defineProperty(Field.prototype, "required", { get: function() {
+		return this._features.field_presence === "LEGACY_REQUIRED";
+	} });
+	Object.defineProperty(Field.prototype, "optional", { get: function() {
+		return !this.required;
+	} });
+	Object.defineProperty(Field.prototype, "delimited", { get: function() {
+		return this.resolvedType instanceof Type && this._features.message_encoding === "DELIMITED";
+	} });
+	Object.defineProperty(Field.prototype, "packed", { get: function() {
+		return this._features.repeated_field_encoding === "PACKED";
+	} });
+	Object.defineProperty(Field.prototype, "hasPresence", { get: function() {
+		if (this.repeated || this.map) return false;
+		return this.partOf || this.declaringField || this.extensionField || this._features.field_presence !== "IMPLICIT";
+	} });
+	Field.prototype.setOption = function setOption(name, value, ifNotSet) {
+		return ReflectionObject.prototype.setOption.call(this, name, value, ifNotSet);
+	};
+	Field.prototype.toJSON = function toJSON(toJSONOptions) {
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"edition",
+			this._editionToJSON(),
+			"rule",
+			this.rule !== "optional" && this.rule || void 0,
+			"type",
+			this.type,
+			"id",
+			this.id,
+			"extend",
+			this.extend,
+			"options",
+			this.options,
+			"comment",
+			keepComments ? this.comment : void 0
+		]);
+	};
+	Field.prototype.resolve = function resolve() {
+		if (this.resolved) return this;
+		if ((this.typeDefault = types.defaults[this.type]) === void 0) {
+			this.resolvedType = (this.declaringField ? this.declaringField.parent : this.parent).lookupTypeOrEnum(this.type);
+			if (this.resolvedType instanceof Type) this.typeDefault = null;
+			else this.typeDefault = this.resolvedType.values[Object.keys(this.resolvedType.values)[0]];
+		} else if (this.options && this.options.proto3_optional) this.typeDefault = null;
+		if (this.options && this.options["default"] != null) {
+			this.typeDefault = this.options["default"];
+			if (this.resolvedType instanceof Enum && typeof this.typeDefault === "string") this.typeDefault = this.resolvedType.values[this.typeDefault];
+		}
+		if (this.options) {
+			if (this.options.packed !== void 0 && this.resolvedType && !(this.resolvedType instanceof Enum)) delete this.options.packed;
+			if (!Object.keys(this.options).length) this.options = void 0;
+		}
+		if (this.long) {
+			this.typeDefault = util.Long.fromNumber(this.typeDefault, this.type.charAt(0) === "u");
+			if (Object.freeze) Object.freeze(this.typeDefault);
+		} else if (this.bytes && typeof this.typeDefault === "string") {
+			var buf;
+			if (util.base64.test(this.typeDefault)) util.base64.decode(this.typeDefault, buf = util.newBuffer(util.base64.length(this.typeDefault)), 0);
+			else util.utf8.write(this.typeDefault, buf = util.newBuffer(util.utf8.length(this.typeDefault)), 0);
+			this.typeDefault = buf;
+		}
+		if (this.map) this.defaultValue = util.emptyObject;
+		else if (this.repeated) this.defaultValue = util.emptyArray;
+		else this.defaultValue = this.typeDefault;
+		if (this.parent instanceof Type && this.parent._ctor) this.parent._ctor.prototype[this.name] = this.defaultValue;
+		return ReflectionObject.prototype.resolve.call(this);
+	};
+	Field.prototype._inferLegacyProtoFeatures = function _inferLegacyProtoFeatures(edition) {
+		if (edition !== "proto2" && edition !== "proto3") return {};
+		var features = {};
+		if (this.rule === "required") features.field_presence = "LEGACY_REQUIRED";
+		if (this.parent && types.defaults[this.type] === void 0) {
+			var type = this.parent.get(this.type.split(".").pop());
+			if (type && type instanceof Type && type.group) features.message_encoding = "DELIMITED";
+		}
+		if (this.getOption("packed") === true) features.repeated_field_encoding = "PACKED";
+		else if (this.getOption("packed") === false) features.repeated_field_encoding = "EXPANDED";
+		return features;
+	};
+	Field.prototype._resolveFeatures = function _resolveFeatures(edition) {
+		return ReflectionObject.prototype._resolveFeatures.call(this, this._edition || edition);
+	};
+	Field.d = function decorateField(fieldId, fieldType, fieldRule, defaultValue) {
+		if (typeof fieldType === "function") fieldType = util.decorateType(fieldType).name;
+		else if (fieldType && typeof fieldType === "object") fieldType = util.decorateEnum(fieldType).name;
+		return function fieldDecorator(prototype, fieldName) {
+			util.decorateType(prototype.constructor).add(new Field(fieldName, fieldId, fieldType, fieldRule, { "default": defaultValue }));
+		};
+	};
+	Field._configure = function configure(Type_) {
+		Type = Type_;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/oneof.js
+var require_oneof = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = OneOf;
+	var ReflectionObject = require_object();
+	((OneOf.prototype = Object.create(ReflectionObject.prototype)).constructor = OneOf).className = "OneOf";
+	var Field = require_field(), util = require_util();
+	function OneOf(name, fieldNames, options, comment) {
+		if (!Array.isArray(fieldNames)) {
+			options = fieldNames;
+			fieldNames = void 0;
+		}
+		ReflectionObject.call(this, name, options);
+		if (!(fieldNames === void 0 || Array.isArray(fieldNames))) throw TypeError("fieldNames must be an Array");
+		this.oneof = fieldNames || [];
+		this.fieldsArray = [];
+		this.comment = comment;
+	}
+	OneOf.fromJSON = function fromJSON(name, json) {
+		return new OneOf(name, json.oneof, json.options, json.comment);
+	};
+	OneOf.prototype.toJSON = function toJSON(toJSONOptions) {
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"options",
+			this.options,
+			"oneof",
+			this.oneof,
+			"comment",
+			keepComments ? this.comment : void 0
+		]);
+	};
+	function addFieldsToParent(oneof) {
+		if (oneof.parent) {
+			for (var i = 0; i < oneof.fieldsArray.length; ++i) if (!oneof.fieldsArray[i].parent) oneof.parent.add(oneof.fieldsArray[i]);
+		}
+	}
+	OneOf.prototype.add = function add(field) {
+		if (!(field instanceof Field)) throw TypeError("field must be a Field");
+		if (field.parent && field.parent !== this.parent) field.parent.remove(field);
+		this.oneof.push(field.name);
+		this.fieldsArray.push(field);
+		field.partOf = this;
+		addFieldsToParent(this);
+		return this;
+	};
+	OneOf.prototype.remove = function remove(field) {
+		if (!(field instanceof Field)) throw TypeError("field must be a Field");
+		var index = this.fieldsArray.indexOf(field);
+		if (index < 0) throw Error(field + " is not a member of " + this);
+		this.fieldsArray.splice(index, 1);
+		index = this.oneof.indexOf(field.name);
+		if (index > -1) this.oneof.splice(index, 1);
+		field.partOf = null;
+		return this;
+	};
+	OneOf.prototype.onAdd = function onAdd(parent) {
+		ReflectionObject.prototype.onAdd.call(this, parent);
+		var self = this;
+		for (var i = 0; i < this.oneof.length; ++i) {
+			var field = parent.get(this.oneof[i]);
+			if (field && !field.partOf) {
+				field.partOf = self;
+				self.fieldsArray.push(field);
+			}
+		}
+		addFieldsToParent(this);
+	};
+	OneOf.prototype.onRemove = function onRemove(parent) {
+		for (var i = 0, field; i < this.fieldsArray.length; ++i) if ((field = this.fieldsArray[i]).parent) field.parent.remove(field);
+		ReflectionObject.prototype.onRemove.call(this, parent);
+	};
+	Object.defineProperty(OneOf.prototype, "isProto3Optional", { get: function() {
+		if (this.fieldsArray == null || this.fieldsArray.length !== 1) return false;
+		var field = this.fieldsArray[0];
+		return field.options != null && field.options["proto3_optional"] === true;
+	} });
+	OneOf.d = function decorateOneOf() {
+		var fieldNames = new Array(arguments.length), index = 0;
+		while (index < arguments.length) fieldNames[index] = arguments[index++];
+		return function oneOfDecorator(prototype, oneofName) {
+			util.decorateType(prototype.constructor).add(new OneOf(oneofName, fieldNames));
+			Object.defineProperty(prototype, oneofName, {
+				get: util.oneOfGetter(fieldNames),
+				set: util.oneOfSetter(fieldNames)
+			});
+		};
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/object.js
+var require_object = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = ReflectionObject;
+	ReflectionObject.className = "ReflectionObject";
+	const OneOf = require_oneof();
+	var util = require_util();
+	var Root;
+	var editions2024Defaults = {
+		enum_type: "OPEN",
+		field_presence: "EXPLICIT",
+		json_format: "ALLOW",
+		message_encoding: "LENGTH_PREFIXED",
+		repeated_field_encoding: "PACKED",
+		utf8_validation: "VERIFY",
+		enforce_naming_style: "STYLE2024",
+		default_symbol_visibility: "EXPORT_TOP_LEVEL"
+	};
+	var editions2023Defaults = {
+		enum_type: "OPEN",
+		field_presence: "EXPLICIT",
+		json_format: "ALLOW",
+		message_encoding: "LENGTH_PREFIXED",
+		repeated_field_encoding: "PACKED",
+		utf8_validation: "VERIFY",
+		enforce_naming_style: "STYLE_LEGACY",
+		default_symbol_visibility: "EXPORT_ALL"
+	};
+	var proto2Defaults = {
+		enum_type: "CLOSED",
+		field_presence: "EXPLICIT",
+		json_format: "LEGACY_BEST_EFFORT",
+		message_encoding: "LENGTH_PREFIXED",
+		repeated_field_encoding: "EXPANDED",
+		utf8_validation: "NONE",
+		enforce_naming_style: "STYLE_LEGACY",
+		default_symbol_visibility: "EXPORT_ALL"
+	};
+	var proto3Defaults = {
+		enum_type: "OPEN",
+		field_presence: "IMPLICIT",
+		json_format: "ALLOW",
+		message_encoding: "LENGTH_PREFIXED",
+		repeated_field_encoding: "PACKED",
+		utf8_validation: "VERIFY",
+		enforce_naming_style: "STYLE_LEGACY",
+		default_symbol_visibility: "EXPORT_ALL"
+	};
+	function ReflectionObject(name, options) {
+		if (!util.isString(name)) throw TypeError("name must be a string");
+		if (options && !util.isObject(options)) throw TypeError("options must be an object");
+		this.options = options;
+		this.parsedOptions = null;
+		this.name = name;
+		this._edition = null;
+		this._defaultEdition = "proto2";
+		this._features = {};
+		this._featuresResolved = false;
+		this.parent = null;
+		this.resolved = false;
+		this.comment = null;
+		this.filename = null;
+	}
+	Object.defineProperties(ReflectionObject.prototype, {
+		root: { get: function() {
+			var ptr = this;
+			while (ptr.parent !== null) ptr = ptr.parent;
+			return ptr;
+		} },
+		fullName: { get: function() {
+			var path = [this.name], ptr = this.parent;
+			while (ptr) {
+				path.unshift(ptr.name);
+				ptr = ptr.parent;
+			}
+			return path.join(".");
+		} }
+	});
+	ReflectionObject.prototype.toJSON = function toJSON() {
+		throw Error();
+	};
+	ReflectionObject.prototype.onAdd = function onAdd(parent) {
+		if (this.parent && this.parent !== parent) this.parent.remove(this);
+		this.parent = parent;
+		this.resolved = false;
+		var root = parent.root;
+		if (root instanceof Root) root._handleAdd(this);
+	};
+	ReflectionObject.prototype.onRemove = function onRemove(parent) {
+		var root = parent.root;
+		if (root instanceof Root) root._handleRemove(this);
+		this.parent = null;
+		this.resolved = false;
+	};
+	ReflectionObject.prototype.resolve = function resolve() {
+		if (this.resolved) return this;
+		if (this.root instanceof Root) this.resolved = true;
+		return this;
+	};
+	ReflectionObject.prototype._resolveFeaturesRecursive = function _resolveFeaturesRecursive(edition) {
+		return this._resolveFeatures(this._edition || edition);
+	};
+	ReflectionObject.prototype._resolveFeatures = function _resolveFeatures(edition) {
+		if (this._featuresResolved) return;
+		var defaults = {};
+		if (!edition) throw new Error("Unknown edition for " + this.fullName);
+		var protoFeatures = Object.assign(this.options ? Object.assign({}, this.options.features) : {}, this._inferLegacyProtoFeatures(edition));
+		if (this._edition) {
+			if (edition === "proto2") defaults = Object.assign({}, proto2Defaults);
+			else if (edition === "proto3") defaults = Object.assign({}, proto3Defaults);
+			else if (edition === "2023") defaults = Object.assign({}, editions2023Defaults);
+			else if (edition === "2024") defaults = Object.assign({}, editions2024Defaults);
+			else throw new Error("Unknown edition: " + edition);
+			this._features = Object.assign(defaults, protoFeatures || {});
+		} else if (this.partOf instanceof OneOf) {
+			var lexicalParentFeaturesCopy = Object.assign({}, this.partOf._features);
+			this._features = Object.assign(lexicalParentFeaturesCopy, protoFeatures || {});
+		} else if (this.declaringField) {} else if (this.parent) {
+			var parentFeaturesCopy = Object.assign({}, this.parent._features);
+			this._features = Object.assign(parentFeaturesCopy, protoFeatures || {});
+		} else throw new Error("Unable to find a parent for " + this.fullName);
+		if (this.extensionField) this.extensionField._features = this._features;
+		this._featuresResolved = true;
+	};
+	ReflectionObject.prototype._inferLegacyProtoFeatures = function _inferLegacyProtoFeatures() {
+		return {};
+	};
+	ReflectionObject.prototype.getOption = function getOption(name) {
+		if (this.options) return this.options[name];
+	};
+	ReflectionObject.prototype.setOption = function setOption(name, value, ifNotSet) {
+		if (name === "__proto__") return this;
+		if (!this.options) this.options = {};
+		if (/^features\./.test(name)) util.setProperty(this.options, name, value, ifNotSet);
+		else if (!ifNotSet || this.options[name] === void 0) {
+			if (this.getOption(name) !== value) this.resolved = false;
+			this.options[name] = value;
+		}
+		return this;
+	};
+	ReflectionObject.prototype.setParsedOption = function setParsedOption(name, value, propName) {
+		if (name === "__proto__") return this;
+		if (!this.parsedOptions) this.parsedOptions = [];
+		var parsedOptions = this.parsedOptions;
+		if (propName) {
+			var opt = parsedOptions.find(function(opt) {
+				return Object.prototype.hasOwnProperty.call(opt, name);
+			});
+			if (opt) {
+				var newValue = opt[name];
+				util.setProperty(newValue, propName, value);
+			} else {
+				opt = {};
+				opt[name] = util.setProperty({}, propName, value);
+				parsedOptions.push(opt);
+			}
+		} else {
+			var newOpt = {};
+			newOpt[name] = value;
+			parsedOptions.push(newOpt);
+		}
+		return this;
+	};
+	ReflectionObject.prototype.setOptions = function setOptions(options, ifNotSet) {
+		if (options) for (var keys = Object.keys(options), i = 0; i < keys.length; ++i) this.setOption(keys[i], options[keys[i]], ifNotSet);
+		return this;
+	};
+	ReflectionObject.prototype.toString = function toString() {
+		var className = this.constructor.className, fullName = this.fullName;
+		if (fullName.length) return className + " " + fullName;
+		return className;
+	};
+	ReflectionObject.prototype._editionToJSON = function _editionToJSON() {
+		if (!this._edition || this._edition === "proto3") return;
+		return this._edition;
+	};
+	ReflectionObject._configure = function(Root_) {
+		Root = Root_;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/enum.js
+var require_enum = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = Enum;
+	var ReflectionObject = require_object();
+	((Enum.prototype = Object.create(ReflectionObject.prototype)).constructor = Enum).className = "Enum";
+	var Namespace = require_namespace(), util = require_util();
+	function Enum(name, values, options, comment, comments, valuesOptions) {
+		ReflectionObject.call(this, name, options);
+		if (values && typeof values !== "object") throw TypeError("values must be an object");
+		this.valuesById = {};
+		this.values = Object.create(this.valuesById);
+		this.comment = comment;
+		this.comments = comments || {};
+		this.valuesOptions = valuesOptions;
+		this._valuesFeatures = {};
+		this.reserved = void 0;
+		if (values) {
+			for (var keys = Object.keys(values), i = 0; i < keys.length; ++i) if (keys[i] !== "__proto__" && typeof values[keys[i]] === "number") this.valuesById[this.values[keys[i]] = values[keys[i]]] = keys[i];
+		}
+	}
+	Enum.prototype._resolveFeatures = function _resolveFeatures(edition) {
+		edition = this._edition || edition;
+		ReflectionObject.prototype._resolveFeatures.call(this, edition);
+		Object.keys(this.values).forEach((key) => {
+			var parentFeaturesCopy = Object.assign({}, this._features);
+			this._valuesFeatures[key] = Object.assign(parentFeaturesCopy, this.valuesOptions && this.valuesOptions[key] && this.valuesOptions[key].features);
+		});
+		return this;
+	};
+	Enum.fromJSON = function fromJSON(name, json) {
+		var enm = new Enum(name, json.values, json.options, json.comment, json.comments, json.valuesOptions);
+		enm.reserved = json.reserved;
+		if (json.edition) enm._edition = json.edition;
+		enm._defaultEdition = "proto3";
+		return enm;
+	};
+	Enum.prototype.toJSON = function toJSON(toJSONOptions) {
+		var keepComments = toJSONOptions ? Boolean(toJSONOptions.keepComments) : false;
+		return util.toObject([
+			"edition",
+			this._editionToJSON(),
+			"options",
+			this.options,
+			"valuesOptions",
+			this.valuesOptions,
+			"values",
+			this.values,
+			"reserved",
+			this.reserved && this.reserved.length ? this.reserved : void 0,
+			"comment",
+			keepComments ? this.comment : void 0,
+			"comments",
+			keepComments ? this.comments : void 0
+		]);
+	};
+	Enum.prototype.add = function add(name, id, comment, options) {
+		if (!util.isString(name)) throw TypeError("name must be a string");
+		if (!util.isInteger(id)) throw TypeError("id must be an integer");
+		if (name === "__proto__") return this;
+		if (this.values[name] !== void 0) throw Error("duplicate name '" + name + "' in " + this);
+		if (this.isReservedId(id)) throw Error("id " + id + " is reserved in " + this);
+		if (this.isReservedName(name)) throw Error("name '" + name + "' is reserved in " + this);
+		if (this.valuesById[id] !== void 0) {
+			if (!(this.options && this.options.allow_alias)) throw Error("duplicate id " + id + " in " + this);
+			this.values[name] = id;
+		} else this.valuesById[this.values[name] = id] = name;
+		if (options) {
+			if (this.valuesOptions === void 0) this.valuesOptions = {};
+			this.valuesOptions[name] = options || null;
+		}
+		this.comments[name] = comment || null;
+		return this;
+	};
+	Enum.prototype.remove = function remove(name) {
+		if (!util.isString(name)) throw TypeError("name must be a string");
+		var val = this.values[name];
+		if (val == null) throw Error("name '" + name + "' does not exist in " + this);
+		delete this.valuesById[val];
+		delete this.values[name];
+		delete this.comments[name];
+		if (this.valuesOptions) delete this.valuesOptions[name];
+		return this;
+	};
+	Enum.prototype.isReservedId = function isReservedId(id) {
+		return Namespace.isReservedId(this.reserved, id);
+	};
+	Enum.prototype.isReservedName = function isReservedName(name) {
+		return Namespace.isReservedName(this.reserved, name);
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/encoder.js
+var require_encoder = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = encoder;
+	var Enum = require_enum(), types = require_types(), util = require_util();
+	function genTypePartial(gen, field, fieldIndex, ref) {
+		return field.delimited ? gen("types[%i].encode(%s,w.uint32(%i)).uint32(%i)", fieldIndex, ref, (field.id << 3 | 3) >>> 0, (field.id << 3 | 4) >>> 0) : gen("types[%i].encode(%s,w.uint32(%i).fork()).ldelim()", fieldIndex, ref, (field.id << 3 | 2) >>> 0);
+	}
+	function encoder(mtype) {
+		var gen = util.codegen(["m", "w"], mtype.name + "$encode")("if(!w)")("w=Writer.create()");
+		var i, ref;
+		var fields = mtype.fieldsArray.slice().sort(util.compareFieldsById);
+		for (var i = 0; i < fields.length; ++i) {
+			var field = fields[i].resolve(), index = mtype._fieldsArray.indexOf(field), type = field.resolvedType instanceof Enum ? "int32" : field.type, wireType = types.basic[type];
+			ref = "m" + util.safeProp(field.name);
+			if (field.map) {
+				gen("if(%s!=null&&Object.hasOwnProperty.call(m,%j)){", ref, field.name)("for(var ks=Object.keys(%s),i=0;i<ks.length;++i){", ref);
+				if (field.keyType === "bool") gen("w.uint32(%i).fork().uint32(%i).bool(util.boolFromKey(ks[i]))", (field.id << 3 | 2) >>> 0, 8 | types.mapKey[field.keyType]);
+				else if (types.long[field.keyType] !== void 0) gen("w.uint32(%i).fork().uint32(%i).%s(util.longFromKey(ks[i],%j))", (field.id << 3 | 2) >>> 0, 8 | types.mapKey[field.keyType], field.keyType, field.keyType === "uint64" || field.keyType === "fixed64");
+				else gen("w.uint32(%i).fork().uint32(%i).%s(ks[i])", (field.id << 3 | 2) >>> 0, 8 | types.mapKey[field.keyType], field.keyType);
+				if (wireType === void 0) gen("types[%i].encode(%s[ks[i]],w.uint32(18).fork()).ldelim().ldelim()", index, ref);
+				else gen(".uint32(%i).%s(%s[ks[i]]).ldelim()", 16 | wireType, type, ref);
+				gen("}")("}");
+			} else if (field.repeated) {
+				gen("if(%s!=null&&%s.length){", ref, ref);
+				if (field.packed && types.packed[type] !== void 0) gen("w.uint32(%i).fork()", (field.id << 3 | 2) >>> 0)("for(var i=0;i<%s.length;++i)", ref)("w.%s(%s[i])", type, ref)("w.ldelim()");
+				else {
+					gen("for(var i=0;i<%s.length;++i)", ref);
+					if (wireType === void 0) genTypePartial(gen, field, index, ref + "[i]");
+					else gen("w.uint32(%i).%s(%s[i])", (field.id << 3 | wireType) >>> 0, type, ref);
+				}
+				gen("}");
+			} else {
+				if (!field.required) gen("if(%s!=null&&Object.hasOwnProperty.call(m,%j))", ref, field.name);
+				if (wireType === void 0) genTypePartial(gen, field, index, ref);
+				else gen("w.uint32(%i).%s(%s)", (field.id << 3 | wireType) >>> 0, type, ref);
+			}
+		}
+		return gen("if(m.$unknowns!=null&&Object.hasOwnProperty.call(m,\"$unknowns\"))")("for(var i=0;i<m.$unknowns.length;++i)")("w.raw(m.$unknowns[i])")("return w");
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/index-light.js
+var require_index_light = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var protobuf = module.exports = require_index_minimal();
+	protobuf.build = "light";
+	function load(filename, root, callback) {
+		if (typeof root === "function") {
+			callback = root;
+			root = new protobuf.Root();
+		} else if (!root) root = new protobuf.Root();
+		return root.load(filename, callback);
+	}
+	protobuf.load = load;
+	function loadSync(filename, root) {
+		if (!root) root = new protobuf.Root();
+		return root.loadSync(filename);
+	}
+	protobuf.loadSync = loadSync;
+	protobuf.encoder = require_encoder();
+	protobuf.decoder = require_decoder();
+	protobuf.verifier = require_verifier();
+	protobuf.converter = require_converter();
+	protobuf.ReflectionObject = require_object();
+	protobuf.Namespace = require_namespace();
+	protobuf.Root = require_root();
+	protobuf.Enum = require_enum();
+	protobuf.Type = require_type();
+	protobuf.Field = require_field();
+	protobuf.OneOf = require_oneof();
+	protobuf.MapField = require_mapfield();
+	protobuf.Service = require_service();
+	protobuf.Method = require_method();
+	protobuf.Message = require_message();
+	protobuf.wrappers = require_wrappers();
+	protobuf.types = require_types();
+	protobuf.util = require_util();
+	protobuf.ReflectionObject._configure(protobuf.Root);
+	protobuf.Namespace._configure(protobuf.Type, protobuf.Service, protobuf.Enum);
+	protobuf.Root._configure(protobuf.Type);
+	protobuf.Field._configure(protobuf.Type);
+}));
+//#endregion
+//#region node_modules/protobufjs/src/tokenize.js
+var require_tokenize = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = tokenize;
+	var delimRe = /[\s{}=;:[\],'"()<>]/g, stringDoubleRe = /(?:"([^"\\]*(?:\\.[^"\\]*)*)")/g, stringSingleRe = /(?:'([^'\\]*(?:\\.[^'\\]*)*)')/g;
+	var setCommentRe = /^ *[*/]+ */, setCommentAltRe = /^\s*\*?\/*/, setCommentSplitRe = /\n/g, whitespaceRe = /\s/, unescapeRe = /\\(.?)/g;
+	var unescapeMap = {
+		"0": "\0",
+		"r": "\r",
+		"n": "\n",
+		"t": "	"
+	};
+	function unescape(str) {
+		return str.replace(unescapeRe, function($0, $1) {
+			switch ($1) {
+				case "\\":
+				case "": return $1;
+				default: return unescapeMap[$1] || "";
+			}
+		});
+	}
+	tokenize.unescape = unescape;
+	function tokenize(source, alternateCommentMode) {
+		source = source.toString();
+		var offset = 0, length = source.length, line = 1, lastCommentLine = 0, comments = {};
+		var stack = [];
+		var stringDelim = null;
+		function illegal(subject) {
+			return Error("illegal " + subject + " (line " + line + ")");
+		}
+		function readString() {
+			var re = stringDelim === "'" ? stringSingleRe : stringDoubleRe;
+			re.lastIndex = offset - 1;
+			var match = re.exec(source);
+			if (!match) throw illegal("string");
+			offset = re.lastIndex;
+			push(stringDelim);
+			stringDelim = null;
+			return unescape(match[1]);
+		}
+		function charAt(pos) {
+			return source.charAt(pos);
+		}
+		function setComment(start, end, isLeading) {
+			var comment = {
+				type: source.charAt(start++),
+				lineEmpty: false,
+				leading: isLeading
+			};
+			var lookback;
+			if (alternateCommentMode) lookback = 2;
+			else lookback = 3;
+			var commentOffset = start - lookback, c;
+			do
+				if (--commentOffset < 0 || (c = source.charAt(commentOffset)) === "\n") {
+					comment.lineEmpty = true;
+					break;
+				}
+			while (c === " " || c === "	");
+			var lines = source.substring(start, end).split(setCommentSplitRe);
+			for (var i = 0; i < lines.length; ++i) lines[i] = lines[i].replace(alternateCommentMode ? setCommentAltRe : setCommentRe, "").trim();
+			comment.text = lines.join("\n").trim();
+			comments[line] = comment;
+			lastCommentLine = line;
+		}
+		function isDoubleSlashCommentLine(startOffset) {
+			var endOffset = findEndOfLine(startOffset);
+			var lineText = source.substring(startOffset, endOffset);
+			return /^\s*\/\//.test(lineText);
+		}
+		function findEndOfLine(cursor) {
+			var endOffset = cursor;
+			while (endOffset < length && charAt(endOffset) !== "\n") endOffset++;
+			return endOffset;
+		}
+		function next() {
+			if (stack.length > 0) return stack.shift();
+			if (stringDelim) return readString();
+			var repeat, prev, curr, start, isDoc, nextLineIsComment, isLeadingComment = offset === 0;
+			do {
+				if (offset === length) return null;
+				repeat = false;
+				while (whitespaceRe.test(curr = charAt(offset))) {
+					if (curr === "\n") {
+						isLeadingComment = true;
+						++line;
+					}
+					if (++offset === length) return null;
+				}
+				if (charAt(offset) === "/") {
+					if (++offset === length) throw illegal("comment");
+					if (charAt(offset) === "/") if (!alternateCommentMode) {
+						isDoc = charAt(start = offset + 1) === "/";
+						while (charAt(++offset) !== "\n") if (offset === length) return null;
+						++offset;
+						if (isDoc) {
+							setComment(start, offset - 1, isLeadingComment);
+							isLeadingComment = true;
+						}
+						++line;
+						repeat = true;
+					} else {
+						start = offset;
+						isDoc = false;
+						if (isDoubleSlashCommentLine(offset - 1)) {
+							isDoc = true;
+							do {
+								offset = findEndOfLine(offset);
+								if (offset === length) break;
+								offset++;
+								if (!isLeadingComment) break;
+								nextLineIsComment = isDoubleSlashCommentLine(offset);
+								if (nextLineIsComment) line++;
+							} while (nextLineIsComment);
+						} else offset = Math.min(length, findEndOfLine(offset) + 1);
+						if (isDoc) {
+							setComment(start, offset, isLeadingComment);
+							isLeadingComment = true;
+						}
+						line++;
+						repeat = true;
+					}
+					else if ((curr = charAt(offset)) === "*") {
+						start = offset + 1;
+						isDoc = alternateCommentMode || charAt(start) === "*";
+						do {
+							if (curr === "\n") ++line;
+							if (++offset === length) throw illegal("comment");
+							prev = curr;
+							curr = charAt(offset);
+						} while (prev !== "*" || curr !== "/");
+						++offset;
+						if (isDoc) {
+							setComment(start, offset - 2, isLeadingComment);
+							isLeadingComment = true;
+						}
+						repeat = true;
+					} else return "/";
+				}
+			} while (repeat);
+			var end = offset;
+			delimRe.lastIndex = 0;
+			if (!delimRe.test(charAt(end++))) while (end < length && !delimRe.test(charAt(end))) ++end;
+			var token = source.substring(offset, offset = end);
+			if (token === "\"" || token === "'") stringDelim = token;
+			return token;
+		}
+		function push(token) {
+			stack.push(token);
+		}
+		function peek() {
+			if (!stack.length) {
+				var token = next();
+				if (token === null) return null;
+				push(token);
+			}
+			return stack[0];
+		}
+		function skip(expected, optional) {
+			var actual = peek();
+			if (actual === expected) {
+				next();
+				return true;
+			}
+			if (!optional) throw illegal("token '" + actual + "', '" + expected + "' expected");
+			return false;
+		}
+		function cmnt(trailingLine) {
+			var ret = null;
+			var comment;
+			if (trailingLine === void 0) {
+				comment = comments[line - 1];
+				delete comments[line - 1];
+				if (comment && (alternateCommentMode || comment.type === "*" || comment.lineEmpty)) ret = comment.leading ? comment.text : null;
+			} else {
+				if (lastCommentLine < trailingLine) peek();
+				comment = comments[trailingLine];
+				delete comments[trailingLine];
+				if (comment && !comment.lineEmpty && (alternateCommentMode || comment.type === "/")) ret = comment.leading ? null : comment.text;
+			}
+			return ret;
+		}
+		return Object.defineProperty({
+			next,
+			peek,
+			push,
+			skip,
+			cmnt
+		}, "line", { get: function() {
+			return line;
+		} });
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/parse.js
+var require_parse = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = parse;
+	parse.filename = null;
+	parse.defaults = { keepCase: false };
+	var tokenize = require_tokenize(), Root = require_root(), Type = require_type(), Field = require_field(), MapField = require_mapfield(), OneOf = require_oneof(), Enum = require_enum(), Service = require_service(), Method = require_method(), ReflectionObject = require_object(), types = require_types(), util = require_util();
+	var base10Re = /^[1-9][0-9]*$/, base10NegRe = /^-?[1-9][0-9]*$/, base16Re = /^0[x][0-9a-fA-F]+$/, base16NegRe = /^-?0[x][0-9a-fA-F]+$/, base8Re = /^0[0-7]+$/, base8NegRe = /^-?0[0-7]+$/, numberRe = util.patterns.numberRe, nameRe = /^[a-zA-Z_][a-zA-Z_0-9]*$/, typeRefRe = util.patterns.typeRefRe;
+	function parse(source, root, options) {
+		if (!(root instanceof Root)) {
+			options = root;
+			root = new Root();
+		}
+		if (!options) options = parse.defaults;
+		var preferTrailingComment = options.preferTrailingComment || false;
+		var tn = tokenize(source, options.alternateCommentMode || false), next = tn.next, push = tn.push, peek = tn.peek, skip = tn.skip, cmnt = tn.cmnt;
+		var head = true, pkg, imports, weakImports, edition = "proto2";
+		var ptr = root;
+		var topLevelObjects = [];
+		var topLevelOptions = {};
+		var applyCase = options.keepCase ? function(name) {
+			return name;
+		} : util.camelCase;
+		function resolveFileFeatures() {
+			topLevelObjects.forEach((obj) => {
+				obj._edition = edition;
+				Object.keys(topLevelOptions).forEach((opt) => {
+					if (obj.getOption(opt) !== void 0) return;
+					obj.setOption(opt, topLevelOptions[opt], true);
+				});
+			});
+		}
+		function illegal(token, name, insideTryCatch) {
+			var filename = parse.filename;
+			if (!insideTryCatch) parse.filename = null;
+			return Error("illegal " + (name || "token") + " '" + token + "' (" + (filename ? filename + ", " : "") + "line " + tn.line + ")");
+		}
+		function readString() {
+			var values = [], token;
+			do {
+				if ((token = next()) !== "\"" && token !== "'") throw illegal(token);
+				values.push(next());
+				skip(token);
+				token = peek();
+			} while (token === "\"" || token === "'");
+			return values.join("");
+		}
+		function readValue(acceptTypeRef) {
+			var token = next();
+			switch (token) {
+				case "'":
+				case "\"":
+					push(token);
+					return readString();
+				case "true":
+				case "TRUE": return true;
+				case "false":
+				case "FALSE": return false;
+			}
+			try {
+				return parseNumber(token, true);
+			} catch (e) {
+				if (acceptTypeRef && typeRefRe.test(token)) return token;
+				throw illegal(token, "value");
+			}
+		}
+		function readRanges(target, acceptStrings) {
+			var token, start;
+			do
+				if (acceptStrings && ((token = peek()) === "\"" || token === "'")) {
+					var str = readString();
+					target.push(str);
+					if (edition >= 2023) throw illegal(str, "id");
+				} else try {
+					target.push([start = parseId(next()), skip("to", true) ? parseId(next()) : start]);
+				} catch (err) {
+					if (acceptStrings && typeRefRe.test(token) && edition >= 2023) target.push(token);
+					else throw err;
+				}
+			while (skip(",", true));
+			var dummy = { options: void 0 };
+			dummy.setOption = function(name, value) {
+				if (this.options === void 0) this.options = {};
+				this.options[name] = value;
+			};
+			ifBlock(dummy, function parseRange_block(token) {
+				if (token === "option") {
+					parseOption(dummy, token);
+					skip(";");
+				} else throw illegal(token);
+			}, function parseRange_line() {
+				parseInlineOptions(dummy);
+			});
+		}
+		function parseNumber(token, insideTryCatch) {
+			var sign = 1;
+			if (token.charAt(0) === "-") {
+				sign = -1;
+				token = token.substring(1);
+			}
+			switch (token) {
+				case "inf":
+				case "INF":
+				case "Inf": return sign * Infinity;
+				case "nan":
+				case "NAN":
+				case "Nan":
+				case "NaN": return NaN;
+				case "0": return 0;
+			}
+			if (base10Re.test(token)) return sign * parseInt(token, 10);
+			if (base16Re.test(token)) return sign * parseInt(token, 16);
+			if (base8Re.test(token)) return sign * parseInt(token, 8);
+			if (numberRe.test(token)) return sign * parseFloat(token);
+			throw illegal(token, "number", insideTryCatch);
+		}
+		function parseId(token, acceptNegative) {
+			switch (token) {
+				case "max":
+				case "MAX":
+				case "Max": return 536870911;
+				case "0": return 0;
+			}
+			if (!acceptNegative && token.charAt(0) === "-") throw illegal(token, "id");
+			if (base10NegRe.test(token)) return parseInt(token, 10);
+			if (base16NegRe.test(token)) return parseInt(token, 16);
+			if (base8NegRe.test(token)) return parseInt(token, 8);
+			throw illegal(token, "id");
+		}
+		function parsePackage() {
+			if (pkg !== void 0) throw illegal("package");
+			pkg = next();
+			if (!typeRefRe.test(pkg)) throw illegal(pkg, "name");
+			ptr = ptr.define(pkg);
+			skip(";");
+		}
+		function parseImport() {
+			var token = peek();
+			var whichImports;
+			switch (token) {
+				case "option":
+					if (edition < "2024") throw illegal("option");
+					next();
+					readString();
+					skip(";");
+					return;
+				case "weak":
+					whichImports = weakImports || (weakImports = []);
+					next();
+					break;
+				case "public": next();
+				default:
+					whichImports = imports || (imports = []);
+					break;
+			}
+			token = readString();
+			skip(";");
+			whichImports.push(token);
+		}
+		function parseSyntax() {
+			skip("=");
+			edition = readString();
+			if (edition < 2023) throw illegal(edition, "syntax");
+			skip(";");
+		}
+		function parseEdition() {
+			skip("=");
+			edition = readString();
+			if (!["2023", "2024"].includes(edition)) throw illegal(edition, "edition");
+			skip(";");
+		}
+		function parseCommon(parent, token, depth) {
+			if (depth === void 0) depth = 0;
+			switch (token) {
+				case "option":
+					parseOption(parent, token);
+					skip(";");
+					return true;
+				case "message":
+					parseType(parent, token, depth + 1);
+					return true;
+				case "enum":
+					parseEnum(parent, token);
+					return true;
+				case "export":
+				case "local":
+					if (edition < "2024") return false;
+					token = next();
+					if (token === "export" || token === "local") return false;
+					if (token !== "message" && token !== "enum") return false;
+					return parseCommon(parent, token, depth);
+				case "service":
+					parseService(parent, token, depth + 1);
+					return true;
+				case "extend":
+					parseExtension(parent, token, depth);
+					return true;
+			}
+			return false;
+		}
+		function ifBlock(obj, fnIf, fnElse) {
+			var trailingLine = tn.line;
+			if (obj) {
+				if (typeof obj.comment !== "string") obj.comment = cmnt();
+				obj.filename = parse.filename;
+			}
+			if (skip("{", true)) {
+				var token;
+				while ((token = next()) !== "}") fnIf(token);
+				skip(";", true);
+			} else {
+				if (fnElse) fnElse();
+				skip(";");
+				if (obj && (typeof obj.comment !== "string" || preferTrailingComment)) obj.comment = cmnt(trailingLine) || obj.comment;
+			}
+		}
+		function parseType(parent, token, depth) {
+			if (depth === void 0) depth = 0;
+			if (depth > util.nestingLimit) throw Error("max depth exceeded");
+			if (!nameRe.test(token = next())) throw illegal(token, "type name");
+			var type = new Type(token);
+			ifBlock(type, function parseType_block(token) {
+				if (parseCommon(type, token, depth)) return;
+				switch (token) {
+					case ";": break;
+					case "map":
+						parseMapField(type, token);
+						break;
+					case "required": if (edition !== "proto2") throw illegal(token);
+					case "repeated":
+						parseField(type, token, void 0, depth + 1);
+						break;
+					case "optional":
+						if (edition === "proto3") parseField(type, "proto3_optional", void 0, depth + 1);
+						else if (edition !== "proto2") throw illegal(token);
+						else parseField(type, "optional", void 0, depth + 1);
+						break;
+					case "oneof":
+						parseOneOf(type, token, depth + 1);
+						break;
+					case "extensions":
+						readRanges(type.extensions || (type.extensions = []));
+						break;
+					case "reserved":
+						readRanges(type.reserved || (type.reserved = []), true);
+						break;
+					default:
+						if (edition === "proto2" || !typeRefRe.test(token)) throw illegal(token);
+						push(token);
+						parseField(type, "optional", void 0, depth + 1);
+						break;
+				}
+			});
+			parent.add(type);
+			if (parent === ptr) topLevelObjects.push(type);
+		}
+		function parseField(parent, rule, extend, depth) {
+			var type = next();
+			if (type === "group") {
+				parseGroup(parent, rule, extend, depth);
+				return;
+			}
+			while (type.endsWith(".") || peek().startsWith(".")) type += next();
+			if (!typeRefRe.test(type)) throw illegal(type, "type");
+			var name = next();
+			if (!nameRe.test(name)) throw illegal(name, "name");
+			name = applyCase(name);
+			skip("=");
+			var field = new Field(name, parseId(next()), type, rule, extend);
+			ifBlock(field, function parseField_block(token) {
+				if (token === "option") {
+					parseOption(field, token);
+					skip(";");
+				} else throw illegal(token);
+			}, function parseField_line() {
+				parseInlineOptions(field);
+			});
+			if (rule === "proto3_optional") {
+				var oneof = new OneOf("_" + name);
+				field.setOption("proto3_optional", true);
+				oneof.add(field);
+				parent.add(oneof);
+			} else parent.add(field);
+			if (parent === ptr) topLevelObjects.push(field);
+		}
+		function parseGroup(parent, rule, extend, depth) {
+			if (depth === void 0) depth = 0;
+			if (depth > util.nestingLimit) throw Error("max depth exceeded");
+			if (edition >= 2023) throw illegal("group");
+			var name = next();
+			if (!nameRe.test(name)) throw illegal(name, "name");
+			var fieldName = util.lcFirst(name);
+			if (name === fieldName) name = util.ucFirst(name);
+			skip("=");
+			var id = parseId(next());
+			var type = new Type(name);
+			type.group = true;
+			var field = new Field(fieldName, id, name, rule, extend);
+			field.filename = parse.filename;
+			ifBlock(type, function parseGroup_block(token) {
+				switch (token) {
+					case ";": break;
+					case "option":
+						parseOption(type, token);
+						skip(";");
+						break;
+					case "required":
+					case "repeated":
+						parseField(type, token, void 0, depth + 1);
+						break;
+					case "optional":
+						if (edition === "proto3") parseField(type, "proto3_optional", void 0, depth + 1);
+						else parseField(type, "optional", void 0, depth + 1);
+						break;
+					case "message":
+						parseType(type, token, depth + 1);
+						break;
+					case "enum":
+						parseEnum(type, token);
+						break;
+					case "reserved":
+						readRanges(type.reserved || (type.reserved = []), true);
+						break;
+					case "export":
+					case "local":
+						if (edition < "2024") throw illegal(token);
+						token = next();
+						switch (token) {
+							case "message":
+								parseType(type, token, depth + 1);
+								break;
+							case "enum":
+								parseType(type, token, depth + 1);
+								break;
+							default: throw illegal(token);
+						}
+						break;
+					default: throw illegal(token);
+				}
+			});
+			parent.add(type).add(field);
+			if (parent === ptr) {
+				topLevelObjects.push(type);
+				topLevelObjects.push(field);
+			}
+		}
+		function parseMapField(parent) {
+			skip("<");
+			var keyType = next();
+			if (types.mapKey[keyType] === void 0) throw illegal(keyType, "type");
+			skip(",");
+			var valueType = next();
+			if (!typeRefRe.test(valueType)) throw illegal(valueType, "type");
+			skip(">");
+			var name = next();
+			if (!nameRe.test(name)) throw illegal(name, "name");
+			skip("=");
+			var field = new MapField(applyCase(name), parseId(next()), keyType, valueType);
+			ifBlock(field, function parseMapField_block(token) {
+				if (token === "option") {
+					parseOption(field, token);
+					skip(";");
+				} else throw illegal(token);
+			}, function parseMapField_line() {
+				parseInlineOptions(field);
+			});
+			parent.add(field);
+		}
+		function parseOneOf(parent, token, depth) {
+			if (!nameRe.test(token = next())) throw illegal(token, "name");
+			var oneof = new OneOf(applyCase(token));
+			ifBlock(oneof, function parseOneOf_block(token) {
+				if (token === "option") {
+					parseOption(oneof, token);
+					skip(";");
+				} else {
+					push(token);
+					parseField(oneof, "optional", void 0, depth);
+				}
+			});
+			parent.add(oneof);
+		}
+		function parseEnum(parent, token) {
+			if (!nameRe.test(token = next())) throw illegal(token, "name");
+			var enm = new Enum(token);
+			ifBlock(enm, function parseEnum_block(token) {
+				switch (token) {
+					case ";": break;
+					case "option":
+						parseOption(enm, token);
+						skip(";");
+						break;
+					case "reserved":
+						readRanges(enm.reserved || (enm.reserved = []), true);
+						if (enm.reserved === void 0) enm.reserved = [];
+						break;
+					default: parseEnumValue(enm, token);
+				}
+			});
+			parent.add(enm);
+			if (parent === ptr) topLevelObjects.push(enm);
+		}
+		function parseEnumValue(parent, token) {
+			if (!nameRe.test(token)) throw illegal(token, "name");
+			skip("=");
+			var value = parseId(next(), true), dummy = { options: void 0 };
+			dummy.getOption = function(name) {
+				return this.options[name];
+			};
+			dummy.setOption = function(name, value) {
+				ReflectionObject.prototype.setOption.call(dummy, name, value);
+			};
+			dummy.setParsedOption = function() {};
+			ifBlock(dummy, function parseEnumValue_block(token) {
+				if (token === "option") {
+					parseOption(dummy, token);
+					skip(";");
+				} else throw illegal(token);
+			}, function parseEnumValue_line() {
+				parseInlineOptions(dummy);
+			});
+			parent.add(token, value, dummy.comment, dummy.parsedOptions || dummy.options);
+		}
+		function parseOption(parent, token) {
+			var option;
+			var propName;
+			var isOption = true;
+			if (token === "option") token = next();
+			while (token !== "=") {
+				if (token === "(") {
+					var parensValue = next();
+					skip(")");
+					token = "(" + parensValue + ")";
+				}
+				if (isOption) {
+					isOption = false;
+					if (token.includes(".") && !token.includes("(")) {
+						var tokens = token.split(".");
+						option = tokens[0] + ".";
+						token = tokens[1];
+						continue;
+					}
+					option = token;
+				} else propName = propName ? propName += token : token;
+				token = next();
+			}
+			var optionValue = parseOptionValue(parent, propName ? option.concat(propName) : option);
+			propName = propName && propName[0] === "." ? propName.slice(1) : propName;
+			option = option && option[option.length - 1] === "." ? option.slice(0, -1) : option;
+			setParsedOption(parent, option, optionValue, propName);
+		}
+		function parseOptionValue(parent, name, depth) {
+			if (depth === void 0) depth = 0;
+			if (depth > util.recursionLimit) throw Error("max depth exceeded");
+			if (skip("{", true)) {
+				var objectResult = {};
+				while (!skip("}", true)) {
+					if (!nameRe.test(token = next())) throw illegal(token, "name");
+					if (token === null) throw illegal(token, "end of input");
+					var value;
+					var propName = token;
+					skip(":", true);
+					if (peek() === "{") value = parseOptionValue(parent, name + "." + token, depth + 1);
+					else if (peek() === "[") {
+						value = [];
+						var lastValue;
+						if (skip("[", true)) {
+							if (!skip("]", true)) {
+								do {
+									lastValue = readValue(true);
+									value.push(lastValue);
+								} while (skip(",", true));
+								skip("]");
+								if (typeof lastValue !== "undefined") setOption(parent, name + "." + token, lastValue);
+							}
+						}
+					} else {
+						value = readValue(true);
+						setOption(parent, name + "." + token, value);
+					}
+					var prevValue = objectResult[propName];
+					if (prevValue) value = [].concat(prevValue).concat(value);
+					if (propName !== "__proto__") objectResult[propName] = value;
+					skip(",", true);
+					skip(";", true);
+				}
+				return objectResult;
+			}
+			var simpleValue = readValue(true);
+			setOption(parent, name, simpleValue);
+			return simpleValue;
+		}
+		function setOption(parent, name, value) {
+			if (ptr === parent && /^features\./.test(name)) {
+				topLevelOptions[name] = value;
+				return;
+			}
+			if (parent.setOption) parent.setOption(name, value);
+		}
+		function setParsedOption(parent, name, value, propName) {
+			if (parent.setParsedOption) parent.setParsedOption(name, value, propName);
+		}
+		function parseInlineOptions(parent) {
+			if (skip("[", true)) {
+				do
+					parseOption(parent, "option");
+				while (skip(",", true));
+				skip("]");
+			}
+			return parent;
+		}
+		function parseService(parent, token, depth) {
+			if (depth === void 0) depth = 0;
+			if (depth > util.recursionLimit) throw Error("max depth exceeded");
+			if (!nameRe.test(token = next())) throw illegal(token, "service name");
+			var service = new Service(token);
+			ifBlock(service, function parseService_block(token) {
+				if (parseCommon(service, token, depth)) return;
+				if (token === ";") return;
+				if (token === "rpc") parseMethod(service, token);
+				else throw illegal(token);
+			});
+			parent.add(service);
+			if (parent === ptr) topLevelObjects.push(service);
+		}
+		function parseMethod(parent, token) {
+			var commentText = cmnt();
+			var type = token;
+			if (!nameRe.test(token = next())) throw illegal(token, "name");
+			var name = token, requestType, requestStream, responseType, responseStream;
+			skip("(");
+			if (skip("stream", true)) requestStream = true;
+			if (!typeRefRe.test(token = next())) throw illegal(token);
+			requestType = token;
+			skip(")");
+			skip("returns");
+			skip("(");
+			if (skip("stream", true)) responseStream = true;
+			if (!typeRefRe.test(token = next())) throw illegal(token);
+			responseType = token;
+			skip(")");
+			var method = new Method(name, type, requestType, responseType, requestStream, responseStream);
+			method.comment = commentText;
+			ifBlock(method, function parseMethod_block(token) {
+				if (token === ";") return;
+				if (token === "option") {
+					parseOption(method, token);
+					skip(";");
+				} else throw illegal(token);
+			});
+			parent.add(method);
+		}
+		function parseExtension(parent, token, depth) {
+			if (!typeRefRe.test(token = next())) throw illegal(token, "reference");
+			var reference = token;
+			ifBlock(null, function parseExtension_block(token) {
+				switch (token) {
+					case "required":
+					case "repeated":
+						parseField(parent, token, reference, depth + 1);
+						break;
+					case "optional":
+						if (edition === "proto3") parseField(parent, "proto3_optional", reference, depth + 1);
+						else parseField(parent, "optional", reference, depth + 1);
+						break;
+					default:
+						if (edition === "proto2" || !typeRefRe.test(token)) throw illegal(token);
+						push(token);
+						parseField(parent, "optional", reference, depth + 1);
+						break;
+				}
+			});
+		}
+		var token;
+		while ((token = next()) !== null) switch (token) {
+			case ";": break;
+			case "package":
+				if (!head) throw illegal(token);
+				parsePackage();
+				break;
+			case "import":
+				parseImport();
+				break;
+			case "syntax":
+				if (!head) throw illegal(token);
+				parseSyntax();
+				break;
+			case "edition":
+				if (!head) throw illegal(token);
+				parseEdition();
+				break;
+			case "option":
+				parseOption(ptr, token);
+				skip(";", true);
+				break;
+			default:
+				if (parseCommon(ptr, token, 0)) {
+					head = false;
+					continue;
+				}
+				throw illegal(token);
+		}
+		resolveFileFeatures();
+		parse.filename = null;
+		return {
+			"package": pkg,
+			"imports": imports,
+			weakImports,
+			root
+		};
+	}
+}));
+//#endregion
+//#region node_modules/protobufjs/src/common.js
+var require_common = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = common;
+	var commonRe = /\/|\./;
+	function common(name, json) {
+		if (!commonRe.test(name)) {
+			name = "google/protobuf/" + name + ".proto";
+			json = { nested: { google: { nested: { protobuf: { nested: json } } } } };
+		}
+		common[name] = json;
+	}
+	common("any", { Any: { fields: {
+		type_url: {
+			type: "string",
+			id: 1
+		},
+		value: {
+			type: "bytes",
+			id: 2
+		}
+	} } });
+	var timeType;
+	common("duration", { Duration: timeType = { fields: {
+		seconds: {
+			type: "int64",
+			id: 1
+		},
+		nanos: {
+			type: "int32",
+			id: 2
+		}
+	} } });
+	common("timestamp", { Timestamp: timeType });
+	common("empty", { Empty: { fields: {} } });
+	common("struct", {
+		Struct: { fields: { fields: {
+			keyType: "string",
+			type: "Value",
+			id: 1
+		} } },
+		Value: {
+			oneofs: { kind: { oneof: [
+				"nullValue",
+				"numberValue",
+				"stringValue",
+				"boolValue",
+				"structValue",
+				"listValue"
+			] } },
+			fields: {
+				nullValue: {
+					type: "NullValue",
+					id: 1
+				},
+				numberValue: {
+					type: "double",
+					id: 2
+				},
+				stringValue: {
+					type: "string",
+					id: 3
+				},
+				boolValue: {
+					type: "bool",
+					id: 4
+				},
+				structValue: {
+					type: "Struct",
+					id: 5
+				},
+				listValue: {
+					type: "ListValue",
+					id: 6
+				}
+			}
+		},
+		NullValue: { values: { NULL_VALUE: 0 } },
+		ListValue: { fields: { values: {
+			rule: "repeated",
+			type: "Value",
+			id: 1
+		} } }
+	});
+	common("wrappers", {
+		DoubleValue: { fields: { value: {
+			type: "double",
+			id: 1
+		} } },
+		FloatValue: { fields: { value: {
+			type: "float",
+			id: 1
+		} } },
+		Int64Value: { fields: { value: {
+			type: "int64",
+			id: 1
+		} } },
+		UInt64Value: { fields: { value: {
+			type: "uint64",
+			id: 1
+		} } },
+		Int32Value: { fields: { value: {
+			type: "int32",
+			id: 1
+		} } },
+		UInt32Value: { fields: { value: {
+			type: "uint32",
+			id: 1
+		} } },
+		BoolValue: { fields: { value: {
+			type: "bool",
+			id: 1
+		} } },
+		StringValue: { fields: { value: {
+			type: "string",
+			id: 1
+		} } },
+		BytesValue: { fields: { value: {
+			type: "bytes",
+			id: 1
+		} } }
+	});
+	common("field_mask", { FieldMask: { fields: { paths: {
+		rule: "repeated",
+		type: "string",
+		id: 1
+	} } } });
+	common.get = function get(file) {
+		return common[file] || null;
+	};
+}));
+//#endregion
+//#region node_modules/protobufjs/src/index.js
+var require_src = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var protobuf = module.exports = require_index_light();
+	protobuf.build = "full";
+	protobuf.tokenize = require_tokenize();
+	protobuf.parse = require_parse();
+	protobuf.common = require_common();
+	protobuf.Root._configure(protobuf.Type, protobuf.parse, protobuf.common);
+}));
+//#endregion
+//#region node_modules/protobufjs/index.js
+var require_protobufjs = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_src();
+}));
+//#endregion
+//#region node_modules/protobufjs/light.js
+var require_light = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_index_light();
+}));
+//#endregion
+//#region node_modules/protobufjs/google/protobuf/descriptor.json
+var require_descriptor$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = { "nested": { "google": { "nested": { "protobuf": {
+		"options": {
+			"go_package": "google.golang.org/protobuf/types/descriptorpb",
+			"java_package": "com.google.protobuf",
+			"java_outer_classname": "DescriptorProtos",
+			"csharp_namespace": "Google.Protobuf.Reflection",
+			"objc_class_prefix": "GPB",
+			"cc_enable_arenas": true,
+			"optimize_for": "SPEED"
+		},
+		"nested": {
+			"FileDescriptorSet": {
+				"edition": "proto2",
+				"fields": { "file": {
+					"rule": "repeated",
+					"type": "FileDescriptorProto",
+					"id": 1
+				} },
+				"extensions": [[536e6, 536e6]]
+			},
+			"Edition": {
+				"edition": "proto2",
+				"values": {
+					"EDITION_UNKNOWN": 0,
+					"EDITION_LEGACY": 900,
+					"EDITION_PROTO2": 998,
+					"EDITION_PROTO3": 999,
+					"EDITION_2023": 1e3,
+					"EDITION_2024": 1001,
+					"EDITION_1_TEST_ONLY": 1,
+					"EDITION_2_TEST_ONLY": 2,
+					"EDITION_99997_TEST_ONLY": 99997,
+					"EDITION_99998_TEST_ONLY": 99998,
+					"EDITION_99999_TEST_ONLY": 99999,
+					"EDITION_MAX": 2147483647
+				}
+			},
+			"FileDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"package": {
+						"type": "string",
+						"id": 2
+					},
+					"dependency": {
+						"rule": "repeated",
+						"type": "string",
+						"id": 3
+					},
+					"publicDependency": {
+						"rule": "repeated",
+						"type": "int32",
+						"id": 10
+					},
+					"weakDependency": {
+						"rule": "repeated",
+						"type": "int32",
+						"id": 11
+					},
+					"optionDependency": {
+						"rule": "repeated",
+						"type": "string",
+						"id": 15
+					},
+					"messageType": {
+						"rule": "repeated",
+						"type": "DescriptorProto",
+						"id": 4
+					},
+					"enumType": {
+						"rule": "repeated",
+						"type": "EnumDescriptorProto",
+						"id": 5
+					},
+					"service": {
+						"rule": "repeated",
+						"type": "ServiceDescriptorProto",
+						"id": 6
+					},
+					"extension": {
+						"rule": "repeated",
+						"type": "FieldDescriptorProto",
+						"id": 7
+					},
+					"options": {
+						"type": "FileOptions",
+						"id": 8
+					},
+					"sourceCodeInfo": {
+						"type": "SourceCodeInfo",
+						"id": 9
+					},
+					"syntax": {
+						"type": "string",
+						"id": 12
+					},
+					"edition": {
+						"type": "Edition",
+						"id": 14
+					}
+				}
+			},
+			"DescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"field": {
+						"rule": "repeated",
+						"type": "FieldDescriptorProto",
+						"id": 2
+					},
+					"extension": {
+						"rule": "repeated",
+						"type": "FieldDescriptorProto",
+						"id": 6
+					},
+					"nestedType": {
+						"rule": "repeated",
+						"type": "DescriptorProto",
+						"id": 3
+					},
+					"enumType": {
+						"rule": "repeated",
+						"type": "EnumDescriptorProto",
+						"id": 4
+					},
+					"extensionRange": {
+						"rule": "repeated",
+						"type": "ExtensionRange",
+						"id": 5
+					},
+					"oneofDecl": {
+						"rule": "repeated",
+						"type": "OneofDescriptorProto",
+						"id": 8
+					},
+					"options": {
+						"type": "MessageOptions",
+						"id": 7
+					},
+					"reservedRange": {
+						"rule": "repeated",
+						"type": "ReservedRange",
+						"id": 9
+					},
+					"reservedName": {
+						"rule": "repeated",
+						"type": "string",
+						"id": 10
+					},
+					"visibility": {
+						"type": "SymbolVisibility",
+						"id": 11
+					}
+				},
+				"nested": {
+					"ExtensionRange": { "fields": {
+						"start": {
+							"type": "int32",
+							"id": 1
+						},
+						"end": {
+							"type": "int32",
+							"id": 2
+						},
+						"options": {
+							"type": "ExtensionRangeOptions",
+							"id": 3
+						}
+					} },
+					"ReservedRange": { "fields": {
+						"start": {
+							"type": "int32",
+							"id": 1
+						},
+						"end": {
+							"type": "int32",
+							"id": 2
+						}
+					} }
+				}
+			},
+			"ExtensionRangeOptions": {
+				"edition": "proto2",
+				"fields": {
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					},
+					"declaration": {
+						"rule": "repeated",
+						"type": "Declaration",
+						"id": 2,
+						"options": { "retention": "RETENTION_SOURCE" }
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 50
+					},
+					"verification": {
+						"type": "VerificationState",
+						"id": 3,
+						"options": {
+							"default": "UNVERIFIED",
+							"retention": "RETENTION_SOURCE"
+						}
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"nested": {
+					"Declaration": {
+						"fields": {
+							"number": {
+								"type": "int32",
+								"id": 1
+							},
+							"fullName": {
+								"type": "string",
+								"id": 2
+							},
+							"type": {
+								"type": "string",
+								"id": 3
+							},
+							"reserved": {
+								"type": "bool",
+								"id": 5
+							},
+							"repeated": {
+								"type": "bool",
+								"id": 6
+							}
+						},
+						"reserved": [[4, 4]]
+					},
+					"VerificationState": { "values": {
+						"DECLARATION": 0,
+						"UNVERIFIED": 1
+					} }
+				}
+			},
+			"FieldDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"number": {
+						"type": "int32",
+						"id": 3
+					},
+					"label": {
+						"type": "Label",
+						"id": 4
+					},
+					"type": {
+						"type": "Type",
+						"id": 5
+					},
+					"typeName": {
+						"type": "string",
+						"id": 6
+					},
+					"extendee": {
+						"type": "string",
+						"id": 2
+					},
+					"defaultValue": {
+						"type": "string",
+						"id": 7
+					},
+					"oneofIndex": {
+						"type": "int32",
+						"id": 9
+					},
+					"jsonName": {
+						"type": "string",
+						"id": 10
+					},
+					"options": {
+						"type": "FieldOptions",
+						"id": 8
+					},
+					"proto3Optional": {
+						"type": "bool",
+						"id": 17
+					}
+				},
+				"nested": {
+					"Type": { "values": {
+						"TYPE_DOUBLE": 1,
+						"TYPE_FLOAT": 2,
+						"TYPE_INT64": 3,
+						"TYPE_UINT64": 4,
+						"TYPE_INT32": 5,
+						"TYPE_FIXED64": 6,
+						"TYPE_FIXED32": 7,
+						"TYPE_BOOL": 8,
+						"TYPE_STRING": 9,
+						"TYPE_GROUP": 10,
+						"TYPE_MESSAGE": 11,
+						"TYPE_BYTES": 12,
+						"TYPE_UINT32": 13,
+						"TYPE_ENUM": 14,
+						"TYPE_SFIXED32": 15,
+						"TYPE_SFIXED64": 16,
+						"TYPE_SINT32": 17,
+						"TYPE_SINT64": 18
+					} },
+					"Label": { "values": {
+						"LABEL_OPTIONAL": 1,
+						"LABEL_REPEATED": 3,
+						"LABEL_REQUIRED": 2
+					} }
+				}
+			},
+			"OneofDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"options": {
+						"type": "OneofOptions",
+						"id": 2
+					}
+				}
+			},
+			"EnumDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"value": {
+						"rule": "repeated",
+						"type": "EnumValueDescriptorProto",
+						"id": 2
+					},
+					"options": {
+						"type": "EnumOptions",
+						"id": 3
+					},
+					"reservedRange": {
+						"rule": "repeated",
+						"type": "EnumReservedRange",
+						"id": 4
+					},
+					"reservedName": {
+						"rule": "repeated",
+						"type": "string",
+						"id": 5
+					},
+					"visibility": {
+						"type": "SymbolVisibility",
+						"id": 6
+					}
+				},
+				"nested": { "EnumReservedRange": { "fields": {
+					"start": {
+						"type": "int32",
+						"id": 1
+					},
+					"end": {
+						"type": "int32",
+						"id": 2
+					}
+				} } }
+			},
+			"EnumValueDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"number": {
+						"type": "int32",
+						"id": 2
+					},
+					"options": {
+						"type": "EnumValueOptions",
+						"id": 3
+					}
+				}
+			},
+			"ServiceDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"method": {
+						"rule": "repeated",
+						"type": "MethodDescriptorProto",
+						"id": 2
+					},
+					"options": {
+						"type": "ServiceOptions",
+						"id": 3
+					}
+				}
+			},
+			"MethodDescriptorProto": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"type": "string",
+						"id": 1
+					},
+					"inputType": {
+						"type": "string",
+						"id": 2
+					},
+					"outputType": {
+						"type": "string",
+						"id": 3
+					},
+					"options": {
+						"type": "MethodOptions",
+						"id": 4
+					},
+					"clientStreaming": {
+						"type": "bool",
+						"id": 5
+					},
+					"serverStreaming": {
+						"type": "bool",
+						"id": 6
+					}
+				}
+			},
+			"FileOptions": {
+				"edition": "proto2",
+				"fields": {
+					"javaPackage": {
+						"type": "string",
+						"id": 1
+					},
+					"javaOuterClassname": {
+						"type": "string",
+						"id": 8
+					},
+					"javaMultipleFiles": {
+						"type": "bool",
+						"id": 10
+					},
+					"javaGenerateEqualsAndHash": {
+						"type": "bool",
+						"id": 20,
+						"options": { "deprecated": true }
+					},
+					"javaStringCheckUtf8": {
+						"type": "bool",
+						"id": 27
+					},
+					"optimizeFor": {
+						"type": "OptimizeMode",
+						"id": 9,
+						"options": { "default": "SPEED" }
+					},
+					"goPackage": {
+						"type": "string",
+						"id": 11
+					},
+					"ccGenericServices": {
+						"type": "bool",
+						"id": 16
+					},
+					"javaGenericServices": {
+						"type": "bool",
+						"id": 17
+					},
+					"pyGenericServices": {
+						"type": "bool",
+						"id": 18
+					},
+					"deprecated": {
+						"type": "bool",
+						"id": 23
+					},
+					"ccEnableArenas": {
+						"type": "bool",
+						"id": 31,
+						"options": { "default": true }
+					},
+					"objcClassPrefix": {
+						"type": "string",
+						"id": 36
+					},
+					"csharpNamespace": {
+						"type": "string",
+						"id": 37
+					},
+					"swiftPrefix": {
+						"type": "string",
+						"id": 39
+					},
+					"phpClassPrefix": {
+						"type": "string",
+						"id": 40
+					},
+					"phpNamespace": {
+						"type": "string",
+						"id": 41
+					},
+					"phpMetadataNamespace": {
+						"type": "string",
+						"id": 44
+					},
+					"rubyPackage": {
+						"type": "string",
+						"id": 45
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 50
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"reserved": [
+					[42, 42],
+					[38, 38],
+					"php_generic_services"
+				],
+				"nested": { "OptimizeMode": { "values": {
+					"SPEED": 1,
+					"CODE_SIZE": 2,
+					"LITE_RUNTIME": 3
+				} } }
+			},
+			"MessageOptions": {
+				"edition": "proto2",
+				"fields": {
+					"messageSetWireFormat": {
+						"type": "bool",
+						"id": 1
+					},
+					"noStandardDescriptorAccessor": {
+						"type": "bool",
+						"id": 2
+					},
+					"deprecated": {
+						"type": "bool",
+						"id": 3
+					},
+					"mapEntry": {
+						"type": "bool",
+						"id": 7
+					},
+					"deprecatedLegacyJsonFieldConflicts": {
+						"type": "bool",
+						"id": 11,
+						"options": { "deprecated": true }
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 12
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"reserved": [
+					[4, 4],
+					[5, 5],
+					[6, 6],
+					[8, 8],
+					[9, 9]
+				]
+			},
+			"FieldOptions": {
+				"edition": "proto2",
+				"fields": {
+					"ctype": {
+						"type": "CType",
+						"id": 1,
+						"options": { "default": "STRING" }
+					},
+					"packed": {
+						"type": "bool",
+						"id": 2
+					},
+					"jstype": {
+						"type": "JSType",
+						"id": 6,
+						"options": { "default": "JS_NORMAL" }
+					},
+					"lazy": {
+						"type": "bool",
+						"id": 5
+					},
+					"unverifiedLazy": {
+						"type": "bool",
+						"id": 15
+					},
+					"deprecated": {
+						"type": "bool",
+						"id": 3
+					},
+					"weak": {
+						"type": "bool",
+						"id": 10,
+						"options": { "deprecated": true }
+					},
+					"debugRedact": {
+						"type": "bool",
+						"id": 16
+					},
+					"retention": {
+						"type": "OptionRetention",
+						"id": 17
+					},
+					"targets": {
+						"rule": "repeated",
+						"type": "OptionTargetType",
+						"id": 19
+					},
+					"editionDefaults": {
+						"rule": "repeated",
+						"type": "EditionDefault",
+						"id": 20
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 21
+					},
+					"featureSupport": {
+						"type": "FeatureSupport",
+						"id": 22
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"reserved": [[4, 4], [18, 18]],
+				"nested": {
+					"CType": { "values": {
+						"STRING": 0,
+						"CORD": 1,
+						"STRING_PIECE": 2
+					} },
+					"JSType": { "values": {
+						"JS_NORMAL": 0,
+						"JS_STRING": 1,
+						"JS_NUMBER": 2
+					} },
+					"OptionRetention": { "values": {
+						"RETENTION_UNKNOWN": 0,
+						"RETENTION_RUNTIME": 1,
+						"RETENTION_SOURCE": 2
+					} },
+					"OptionTargetType": { "values": {
+						"TARGET_TYPE_UNKNOWN": 0,
+						"TARGET_TYPE_FILE": 1,
+						"TARGET_TYPE_EXTENSION_RANGE": 2,
+						"TARGET_TYPE_MESSAGE": 3,
+						"TARGET_TYPE_FIELD": 4,
+						"TARGET_TYPE_ONEOF": 5,
+						"TARGET_TYPE_ENUM": 6,
+						"TARGET_TYPE_ENUM_ENTRY": 7,
+						"TARGET_TYPE_SERVICE": 8,
+						"TARGET_TYPE_METHOD": 9
+					} },
+					"EditionDefault": { "fields": {
+						"edition": {
+							"type": "Edition",
+							"id": 3
+						},
+						"value": {
+							"type": "string",
+							"id": 2
+						}
+					} },
+					"FeatureSupport": { "fields": {
+						"editionIntroduced": {
+							"type": "Edition",
+							"id": 1
+						},
+						"editionDeprecated": {
+							"type": "Edition",
+							"id": 2
+						},
+						"deprecationWarning": {
+							"type": "string",
+							"id": 3
+						},
+						"editionRemoved": {
+							"type": "Edition",
+							"id": 4
+						}
+					} }
+				}
+			},
+			"OneofOptions": {
+				"edition": "proto2",
+				"fields": {
+					"features": {
+						"type": "FeatureSet",
+						"id": 1
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]]
+			},
+			"EnumOptions": {
+				"edition": "proto2",
+				"fields": {
+					"allowAlias": {
+						"type": "bool",
+						"id": 2
+					},
+					"deprecated": {
+						"type": "bool",
+						"id": 3
+					},
+					"deprecatedLegacyJsonFieldConflicts": {
+						"type": "bool",
+						"id": 6,
+						"options": { "deprecated": true }
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 7
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"reserved": [[5, 5]]
+			},
+			"EnumValueOptions": {
+				"edition": "proto2",
+				"fields": {
+					"deprecated": {
+						"type": "bool",
+						"id": 1
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 2
+					},
+					"debugRedact": {
+						"type": "bool",
+						"id": 3
+					},
+					"featureSupport": {
+						"type": "FieldOptions.FeatureSupport",
+						"id": 4
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]]
+			},
+			"ServiceOptions": {
+				"edition": "proto2",
+				"fields": {
+					"features": {
+						"type": "FeatureSet",
+						"id": 34
+					},
+					"deprecated": {
+						"type": "bool",
+						"id": 33
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]]
+			},
+			"MethodOptions": {
+				"edition": "proto2",
+				"fields": {
+					"deprecated": {
+						"type": "bool",
+						"id": 33
+					},
+					"idempotencyLevel": {
+						"type": "IdempotencyLevel",
+						"id": 34,
+						"options": { "default": "IDEMPOTENCY_UNKNOWN" }
+					},
+					"features": {
+						"type": "FeatureSet",
+						"id": 35
+					},
+					"uninterpretedOption": {
+						"rule": "repeated",
+						"type": "UninterpretedOption",
+						"id": 999
+					}
+				},
+				"extensions": [[1e3, 536870911]],
+				"nested": { "IdempotencyLevel": { "values": {
+					"IDEMPOTENCY_UNKNOWN": 0,
+					"NO_SIDE_EFFECTS": 1,
+					"IDEMPOTENT": 2
+				} } }
+			},
+			"UninterpretedOption": {
+				"edition": "proto2",
+				"fields": {
+					"name": {
+						"rule": "repeated",
+						"type": "NamePart",
+						"id": 2
+					},
+					"identifierValue": {
+						"type": "string",
+						"id": 3
+					},
+					"positiveIntValue": {
+						"type": "uint64",
+						"id": 4
+					},
+					"negativeIntValue": {
+						"type": "int64",
+						"id": 5
+					},
+					"doubleValue": {
+						"type": "double",
+						"id": 6
+					},
+					"stringValue": {
+						"type": "bytes",
+						"id": 7
+					},
+					"aggregateValue": {
+						"type": "string",
+						"id": 8
+					}
+				},
+				"nested": { "NamePart": { "fields": {
+					"namePart": {
+						"rule": "required",
+						"type": "string",
+						"id": 1
+					},
+					"isExtension": {
+						"rule": "required",
+						"type": "bool",
+						"id": 2
+					}
+				} } }
+			},
+			"FeatureSet": {
+				"edition": "proto2",
+				"fields": {
+					"fieldPresence": {
+						"type": "FieldPresence",
+						"id": 1,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_2023",
+							"edition_defaults.value": "EXPLICIT"
+						}
+					},
+					"enumType": {
+						"type": "EnumType",
+						"id": 2,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_PROTO3",
+							"edition_defaults.value": "OPEN"
+						}
+					},
+					"repeatedFieldEncoding": {
+						"type": "RepeatedFieldEncoding",
+						"id": 3,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_PROTO3",
+							"edition_defaults.value": "PACKED"
+						}
+					},
+					"utf8Validation": {
+						"type": "Utf8Validation",
+						"id": 4,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_PROTO3",
+							"edition_defaults.value": "VERIFY"
+						}
+					},
+					"messageEncoding": {
+						"type": "MessageEncoding",
+						"id": 5,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_LEGACY",
+							"edition_defaults.value": "LENGTH_PREFIXED"
+						}
+					},
+					"jsonFormat": {
+						"type": "JsonFormat",
+						"id": 6,
+						"options": {
+							"retention": "RETENTION_RUNTIME",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2023",
+							"edition_defaults.edition": "EDITION_PROTO3",
+							"edition_defaults.value": "ALLOW"
+						}
+					},
+					"enforceNamingStyle": {
+						"type": "EnforceNamingStyle",
+						"id": 7,
+						"options": {
+							"retention": "RETENTION_SOURCE",
+							"targets": "TARGET_TYPE_METHOD",
+							"feature_support.edition_introduced": "EDITION_2024",
+							"edition_defaults.edition": "EDITION_2024",
+							"edition_defaults.value": "STYLE2024"
+						}
+					},
+					"defaultSymbolVisibility": {
+						"type": "VisibilityFeature.DefaultSymbolVisibility",
+						"id": 8,
+						"options": {
+							"retention": "RETENTION_SOURCE",
+							"targets": "TARGET_TYPE_FILE",
+							"feature_support.edition_introduced": "EDITION_2024",
+							"edition_defaults.edition": "EDITION_2024",
+							"edition_defaults.value": "EXPORT_TOP_LEVEL"
+						}
+					}
+				},
+				"extensions": [
+					[1e3, 9994],
+					[9995, 9999],
+					[1e4, 1e4]
+				],
+				"reserved": [[999, 999]],
+				"nested": {
+					"FieldPresence": { "values": {
+						"FIELD_PRESENCE_UNKNOWN": 0,
+						"EXPLICIT": 1,
+						"IMPLICIT": 2,
+						"LEGACY_REQUIRED": 3
+					} },
+					"EnumType": { "values": {
+						"ENUM_TYPE_UNKNOWN": 0,
+						"OPEN": 1,
+						"CLOSED": 2
+					} },
+					"RepeatedFieldEncoding": { "values": {
+						"REPEATED_FIELD_ENCODING_UNKNOWN": 0,
+						"PACKED": 1,
+						"EXPANDED": 2
+					} },
+					"Utf8Validation": { "values": {
+						"UTF8_VALIDATION_UNKNOWN": 0,
+						"VERIFY": 2,
+						"NONE": 3
+					} },
+					"MessageEncoding": { "values": {
+						"MESSAGE_ENCODING_UNKNOWN": 0,
+						"LENGTH_PREFIXED": 1,
+						"DELIMITED": 2
+					} },
+					"JsonFormat": { "values": {
+						"JSON_FORMAT_UNKNOWN": 0,
+						"ALLOW": 1,
+						"LEGACY_BEST_EFFORT": 2
+					} },
+					"EnforceNamingStyle": { "values": {
+						"ENFORCE_NAMING_STYLE_UNKNOWN": 0,
+						"STYLE2024": 1,
+						"STYLE_LEGACY": 2
+					} },
+					"VisibilityFeature": {
+						"fields": {},
+						"reserved": [[1, 536870911]],
+						"nested": { "DefaultSymbolVisibility": { "values": {
+							"DEFAULT_SYMBOL_VISIBILITY_UNKNOWN": 0,
+							"EXPORT_ALL": 1,
+							"EXPORT_TOP_LEVEL": 2,
+							"LOCAL_ALL": 3,
+							"STRICT": 4
+						} } }
+					}
+				}
+			},
+			"FeatureSetDefaults": {
+				"edition": "proto2",
+				"fields": {
+					"defaults": {
+						"rule": "repeated",
+						"type": "FeatureSetEditionDefault",
+						"id": 1
+					},
+					"minimumEdition": {
+						"type": "Edition",
+						"id": 4
+					},
+					"maximumEdition": {
+						"type": "Edition",
+						"id": 5
+					}
+				},
+				"nested": { "FeatureSetEditionDefault": {
+					"fields": {
+						"edition": {
+							"type": "Edition",
+							"id": 3
+						},
+						"overridableFeatures": {
+							"type": "FeatureSet",
+							"id": 4
+						},
+						"fixedFeatures": {
+							"type": "FeatureSet",
+							"id": 5
+						}
+					},
+					"reserved": [
+						[1, 1],
+						[2, 2],
+						"features"
+					]
+				} }
+			},
+			"SourceCodeInfo": {
+				"edition": "proto2",
+				"fields": { "location": {
+					"rule": "repeated",
+					"type": "Location",
+					"id": 1
+				} },
+				"extensions": [[536e6, 536e6]],
+				"nested": { "Location": { "fields": {
+					"path": {
+						"rule": "repeated",
+						"type": "int32",
+						"id": 1,
+						"options": { "packed": true }
+					},
+					"span": {
+						"rule": "repeated",
+						"type": "int32",
+						"id": 2,
+						"options": { "packed": true }
+					},
+					"leadingComments": {
+						"type": "string",
+						"id": 3
+					},
+					"trailingComments": {
+						"type": "string",
+						"id": 4
+					},
+					"leadingDetachedComments": {
+						"rule": "repeated",
+						"type": "string",
+						"id": 6
+					}
+				} } }
+			},
+			"GeneratedCodeInfo": {
+				"edition": "proto2",
+				"fields": { "annotation": {
+					"rule": "repeated",
+					"type": "Annotation",
+					"id": 1
+				} },
+				"nested": { "Annotation": {
+					"fields": {
+						"path": {
+							"rule": "repeated",
+							"type": "int32",
+							"id": 1,
+							"options": { "packed": true }
+						},
+						"sourceFile": {
+							"type": "string",
+							"id": 2
+						},
+						"begin": {
+							"type": "int32",
+							"id": 3
+						},
+						"end": {
+							"type": "int32",
+							"id": 4
+						},
+						"semantic": {
+							"type": "Semantic",
+							"id": 5
+						}
+					},
+					"nested": { "Semantic": { "values": {
+						"NONE": 0,
+						"SET": 1,
+						"ALIAS": 2
+					} } }
+				} }
+			},
+			"SymbolVisibility": {
+				"edition": "proto2",
+				"values": {
+					"VISIBILITY_UNSET": 0,
+					"VISIBILITY_LOCAL": 1,
+					"VISIBILITY_EXPORT": 2
+				}
+			}
+		}
+	} } } } };
+}));
+//#endregion
+//#region node_modules/protobufjs/ext/descriptor.js
+var require_descriptor = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var $protobuf = require_light();
+	module.exports = exports = $protobuf.descriptor = $protobuf.Root.fromJSON(require_descriptor$1()).lookup(".google.protobuf");
+	var Namespace = $protobuf.Namespace, Root = $protobuf.Root, Enum = $protobuf.Enum, Type = $protobuf.Type, Field = $protobuf.Field, MapField = $protobuf.MapField, OneOf = $protobuf.OneOf, Service = $protobuf.Service, Method = $protobuf.Method, patterns = $protobuf.util.patterns;
+	var numberRe = patterns.numberRe, typeRefRe = patterns.typeRefRe;
+	Root.fromDescriptor = function fromDescriptor(descriptor) {
+		descriptor = decodeDescriptor(descriptor, exports.FileDescriptorSet);
+		var root = new Root();
+		if (descriptor.file) {
+			var fileDescriptor, filePackage;
+			for (var j = 0, i; j < descriptor.file.length; ++j) {
+				filePackage = root;
+				if ((fileDescriptor = descriptor.file[j])["package"] && fileDescriptor["package"].length) filePackage = root.define(fileDescriptor["package"]);
+				var edition = editionFromDescriptor(fileDescriptor);
+				if (fileDescriptor.name && fileDescriptor.name.length) root.files.push(filePackage.filename = fileDescriptor.name);
+				if (fileDescriptor.messageType) for (i = 0; i < fileDescriptor.messageType.length; ++i) filePackage.add(Type.fromDescriptor(fileDescriptor.messageType[i], edition));
+				if (fileDescriptor.enumType) for (i = 0; i < fileDescriptor.enumType.length; ++i) filePackage.add(Enum.fromDescriptor(fileDescriptor.enumType[i], edition));
+				if (fileDescriptor.extension) for (i = 0; i < fileDescriptor.extension.length; ++i) filePackage.add(Field.fromDescriptor(fileDescriptor.extension[i], edition));
+				if (fileDescriptor.service) for (i = 0; i < fileDescriptor.service.length; ++i) filePackage.add(Service.fromDescriptor(fileDescriptor.service[i], edition));
+				var opts = fromDescriptorOptions(fileDescriptor.options, exports.FileOptions);
+				if (opts) {
+					var ks = Object.keys(opts);
+					for (i = 0; i < ks.length; ++i) filePackage.setOption(ks[i], opts[ks[i]]);
+				}
+			}
+		}
+		return root.resolveAll();
+	};
+	Root.prototype.toDescriptor = function toDescriptor(edition) {
+		var set = exports.FileDescriptorSet.create();
+		Root_toDescriptorRecursive(this, set.file, edition);
+		return set;
+	};
+	function Root_toDescriptorRecursive(ns, files, edition) {
+		var file = exports.FileDescriptorProto.create({ name: ns.filename || (ns.fullName.substring(1).replace(/\./g, "_") || "root") + ".proto" });
+		editionToDescriptor(edition, file);
+		if (!(ns instanceof Root)) file["package"] = ns.fullName.substring(1);
+		for (var i = 0, nested; i < ns.nestedArray.length; ++i) if ((nested = ns._nestedArray[i]) instanceof Type) file.messageType.push(nested.toDescriptor(edition));
+		else if (nested instanceof Enum) file.enumType.push(nested.toDescriptor());
+		else if (nested instanceof Field) file.extension.push(nested.toDescriptor(edition));
+		else if (nested instanceof Service) file.service.push(nested.toDescriptor());
+		else if (nested instanceof Namespace) Root_toDescriptorRecursive(nested, files, edition);
+		file.options = toDescriptorOptions(ns.options, exports.FileOptions);
+		if (file.messageType.length + file.enumType.length + file.extension.length + file.service.length) files.push(file);
+	}
+	var unnamedMessageIndex = 0;
+	Type.fromDescriptor = function fromDescriptor(descriptor, edition, nested, depth) {
+		if (depth === void 0) depth = 0;
+		if (depth > $protobuf.util.nestingLimit) throw Error("max depth exceeded");
+		descriptor = decodeDescriptor(descriptor, exports.DescriptorProto);
+		var type = new Type(descriptor.name.length ? descriptor.name : "Type" + unnamedMessageIndex++, fromDescriptorOptions(descriptor.options, exports.MessageOptions)), i, mapEntries = {};
+		if (!nested) type._edition = edition;
+		if (descriptor.nestedType) {
+			for (i = 0; i < descriptor.nestedType.length; ++i) if (descriptor.nestedType[i].options && descriptor.nestedType[i].options.mapEntry) mapEntries[descriptor.nestedType[i].name] = descriptor.nestedType[i];
+		}
+		if (descriptor.oneofDecl) for (i = 0; i < descriptor.oneofDecl.length; ++i) type.add(OneOf.fromDescriptor(descriptor.oneofDecl[i]));
+		if (descriptor.field) for (i = 0; i < descriptor.field.length; ++i) {
+			var field = FieldBase_fromDescriptor(descriptor.field[i], edition, true, mapEntries);
+			type.add(field);
+			if (descriptor.field[i].hasOwnProperty("oneofIndex")) type.oneofsArray[descriptor.field[i].oneofIndex].add(field);
+		}
+		if (descriptor.extension) for (i = 0; i < descriptor.extension.length; ++i) type.add(Field.fromDescriptor(descriptor.extension[i], edition, true));
+		if (descriptor.nestedType) for (i = 0; i < descriptor.nestedType.length; ++i) {
+			if (descriptor.nestedType[i].options && descriptor.nestedType[i].options.mapEntry) continue;
+			type.add(Type.fromDescriptor(descriptor.nestedType[i], edition, true, depth + 1));
+		}
+		if (descriptor.enumType) for (i = 0; i < descriptor.enumType.length; ++i) type.add(Enum.fromDescriptor(descriptor.enumType[i], edition, true));
+		if (descriptor.extensionRange && descriptor.extensionRange.length) {
+			type.extensions = [];
+			for (i = 0; i < descriptor.extensionRange.length; ++i) type.extensions.push([descriptor.extensionRange[i].start, descriptor.extensionRange[i].end]);
+		}
+		if (descriptor.reservedRange && descriptor.reservedRange.length || descriptor.reservedName && descriptor.reservedName.length) {
+			type.reserved = [];
+			if (descriptor.reservedRange) for (i = 0; i < descriptor.reservedRange.length; ++i) type.reserved.push([descriptor.reservedRange[i].start, descriptor.reservedRange[i].end]);
+			if (descriptor.reservedName) for (i = 0; i < descriptor.reservedName.length; ++i) type.reserved.push(descriptor.reservedName[i]);
+		}
+		return type;
+	};
+	Type.prototype.toDescriptor = function toDescriptor(edition) {
+		var descriptor = exports.DescriptorProto.create({ name: this.name }), i;
+		for (i = 0; i < this.fieldsArray.length; ++i) {
+			var fieldDescriptor;
+			descriptor.field.push(fieldDescriptor = this._fieldsArray[i].toDescriptor(edition));
+			if (this._fieldsArray[i] instanceof MapField) {
+				var keyType = toDescriptorType(this._fieldsArray[i].keyType, this._fieldsArray[i].resolvedKeyType, false), valueType = toDescriptorType(this._fieldsArray[i].type, this._fieldsArray[i].resolvedType, false), valueTypeName = valueType === 11 || valueType === 14 ? this._fieldsArray[i].resolvedType && shortname(this.parent, this._fieldsArray[i].resolvedType) || this._fieldsArray[i].type : void 0;
+				descriptor.nestedType.push(exports.DescriptorProto.create({
+					name: fieldDescriptor.typeName,
+					field: [exports.FieldDescriptorProto.create({
+						name: "key",
+						number: 1,
+						label: 1,
+						type: keyType
+					}), exports.FieldDescriptorProto.create({
+						name: "value",
+						number: 2,
+						label: 1,
+						type: valueType,
+						typeName: valueTypeName
+					})],
+					options: exports.MessageOptions.create({ mapEntry: true })
+				}));
+			}
+		}
+		for (i = 0; i < this.oneofsArray.length; ++i) descriptor.oneofDecl.push(this._oneofsArray[i].toDescriptor());
+		for (i = 0; i < this.nestedArray.length; ++i) if (this._nestedArray[i] instanceof Field) descriptor.field.push(this._nestedArray[i].toDescriptor(edition));
+		else if (this._nestedArray[i] instanceof Type) descriptor.nestedType.push(this._nestedArray[i].toDescriptor(edition));
+		else if (this._nestedArray[i] instanceof Enum) descriptor.enumType.push(this._nestedArray[i].toDescriptor());
+		if (this.extensions) for (i = 0; i < this.extensions.length; ++i) descriptor.extensionRange.push(exports.DescriptorProto.ExtensionRange.create({
+			start: this.extensions[i][0],
+			end: this.extensions[i][1]
+		}));
+		if (this.reserved) for (i = 0; i < this.reserved.length; ++i) if (typeof this.reserved[i] === "string") descriptor.reservedName.push(this.reserved[i]);
+		else descriptor.reservedRange.push(exports.DescriptorProto.ReservedRange.create({
+			start: this.reserved[i][0],
+			end: this.reserved[i][1]
+		}));
+		descriptor.options = toDescriptorOptions(this.options, exports.MessageOptions);
+		return descriptor;
+	};
+	function FieldBase_fromDescriptor(descriptor, edition, nested, mapEntries) {
+		var entryName = descriptor.typeName && descriptor.typeName.substring(descriptor.typeName.lastIndexOf(".") + 1), mapEntry = descriptor.label === 3 && descriptor.type === 11 && entryName ? mapEntries[entryName] : null;
+		return mapEntry ? MapField_fromDescriptor(descriptor, mapEntry) : Field.fromDescriptor(descriptor, edition, nested);
+	}
+	Field.fromDescriptor = function fromDescriptor(descriptor, edition, nested) {
+		descriptor = decodeDescriptor(descriptor, exports.FieldDescriptorProto);
+		if (typeof descriptor.number !== "number") throw Error("missing field id");
+		var typeName = descriptor.typeName, fieldType;
+		if (typeName != null && typeName !== "") {
+			if (typeof typeName !== "string" || !typeRefRe.test(typeName)) throw Error("illegal type name: " + typeName);
+			fieldType = typeName;
+		} else fieldType = fromDescriptorType(descriptor.type);
+		var fieldRule;
+		switch (descriptor.label) {
+			case 1:
+				fieldRule = void 0;
+				break;
+			case 2:
+				fieldRule = "required";
+				break;
+			case 3:
+				fieldRule = "repeated";
+				break;
+			default: throw Error("illegal label: " + descriptor.label);
+		}
+		var extendee = descriptor.extendee;
+		if (extendee != null && extendee !== "") {
+			if (typeof extendee !== "string" || !typeRefRe.test(extendee)) throw Error("illegal type name: " + extendee);
+		} else extendee = void 0;
+		var field = new Field(descriptor.name.length ? descriptor.name : "field" + descriptor.number, descriptor.number, fieldType, fieldRule, extendee);
+		if (!nested) field._edition = edition;
+		field.options = fromDescriptorOptions(descriptor.options, exports.FieldOptions);
+		if (descriptor.proto3Optional || descriptor.proto3_optional) (field.options || (field.options = {})).proto3_optional = true;
+		if (descriptor.defaultValue && descriptor.defaultValue.length) {
+			var defaultValue = descriptor.defaultValue;
+			switch (defaultValue) {
+				case "true":
+				case "TRUE":
+					defaultValue = true;
+					break;
+				case "false":
+				case "FALSE":
+					defaultValue = false;
+					break;
+				default:
+					if (numberRe.exec(defaultValue)) defaultValue = parseInt(defaultValue);
+					break;
+			}
+			field.setOption("default", defaultValue);
+		}
+		if (packableDescriptorType(descriptor.type)) {
+			if (edition === "proto3") {
+				if (descriptor.options && !descriptor.options.packed) field.setOption("packed", false);
+			} else if ((!edition || edition === "proto2") && descriptor.options && descriptor.options.packed) field.setOption("packed", true);
+		}
+		return field;
+	};
+	function MapField_fromDescriptor(descriptor, entryDescriptor) {
+		function entryField(number) {
+			if (entryDescriptor.field) {
+				for (var i = 0; i < entryDescriptor.field.length; ++i) if (entryDescriptor.field[i].number === number) return entryDescriptor.field[i];
+			}
+			throw Error("invalid map entry descriptor: " + entryDescriptor.name);
+		}
+		var keyDescriptor = entryField(1), valueDescriptor = entryField(2), valueType = valueDescriptor.typeName && valueDescriptor.typeName.length ? valueDescriptor.typeName : fromDescriptorType(valueDescriptor.type);
+		return new MapField(descriptor.name.length ? descriptor.name : "field" + descriptor.number, descriptor.number, fromDescriptorType(keyDescriptor.type), valueType, fromDescriptorOptions(descriptor.options, exports.FieldOptions));
+	}
+	Field.prototype.toDescriptor = function toDescriptor(edition) {
+		var descriptor = exports.FieldDescriptorProto.create({
+			name: this.name,
+			number: this.id
+		});
+		if (this.map) {
+			descriptor.type = 11;
+			descriptor.typeName = $protobuf.util.ucFirst(this.name);
+			descriptor.label = 3;
+		} else {
+			switch (descriptor.type = toDescriptorType(this.type, this.resolve().resolvedType, this.delimited)) {
+				case 10:
+				case 11:
+				case 14:
+					descriptor.typeName = this.resolvedType ? shortname(this.parent, this.resolvedType) : this.type;
+					break;
+			}
+			if (this.rule === "repeated") descriptor.label = 3;
+			else if (this.required && edition === "proto2") descriptor.label = 2;
+			else descriptor.label = 1;
+		}
+		descriptor.extendee = this.extensionField ? this.extensionField.parent.fullName : this.extend;
+		if (this.partOf && this.parent instanceof Type) {
+			if ((descriptor.oneofIndex = this.parent.oneofsArray.indexOf(this.partOf)) < 0) throw Error("missing oneof");
+		}
+		if (this.options) {
+			descriptor.options = toDescriptorOptions(this.options, exports.FieldOptions);
+			if (this.options["default"] != null) descriptor.defaultValue = String(this.options["default"]);
+			if (this.options.proto3_optional) descriptor.proto3Optional = true;
+		}
+		if (edition === "proto3") {
+			if (!this.packed) (descriptor.options || (descriptor.options = exports.FieldOptions.create())).packed = false;
+		} else if ((!edition || edition === "proto2") && this.packed) (descriptor.options || (descriptor.options = exports.FieldOptions.create())).packed = true;
+		return descriptor;
+	};
+	var unnamedEnumIndex = 0;
+	Enum.fromDescriptor = function fromDescriptor(descriptor, edition, nested) {
+		descriptor = decodeDescriptor(descriptor, exports.EnumDescriptorProto);
+		var values = {}, valuesOptions;
+		if (descriptor.value) for (var i = 0; i < descriptor.value.length; ++i) {
+			var name = descriptor.value[i].name, valueName = name && name.length ? name : "NAME" + (descriptor.value[i].number || 0), value = descriptor.value[i].number || 0, options = fromDescriptorOptions(descriptor.value[i].options, exports.EnumValueOptions);
+			values[valueName] = value;
+			if (options) (valuesOptions || (valuesOptions = {}))[valueName] = options;
+		}
+		var enm = new Enum(descriptor.name && descriptor.name.length ? descriptor.name : "Enum" + unnamedEnumIndex++, values, fromDescriptorOptions(descriptor.options, exports.EnumOptions), void 0, void 0, valuesOptions);
+		if (!nested) enm._edition = edition;
+		return enm;
+	};
+	Enum.prototype.toDescriptor = function toDescriptor() {
+		var values = [];
+		for (var i = 0, ks = Object.keys(this.values); i < ks.length; ++i) values.push(exports.EnumValueDescriptorProto.create({
+			name: ks[i],
+			number: this.values[ks[i]],
+			options: this.valuesOptions && toDescriptorOptions(this.valuesOptions[ks[i]], exports.EnumValueOptions)
+		}));
+		return exports.EnumDescriptorProto.create({
+			name: this.name,
+			value: values,
+			options: toDescriptorOptions(this.options, exports.EnumOptions)
+		});
+	};
+	var unnamedOneofIndex = 0;
+	OneOf.fromDescriptor = function fromDescriptor(descriptor) {
+		descriptor = decodeDescriptor(descriptor, exports.OneofDescriptorProto);
+		return new OneOf(descriptor.name && descriptor.name.length ? descriptor.name : "oneof" + unnamedOneofIndex++, fromDescriptorOptions(descriptor.options, exports.OneofOptions));
+	};
+	OneOf.prototype.toDescriptor = function toDescriptor() {
+		return exports.OneofDescriptorProto.create({
+			name: this.name,
+			options: toDescriptorOptions(this.options, exports.OneofOptions)
+		});
+	};
+	var unnamedServiceIndex = 0;
+	Service.fromDescriptor = function fromDescriptor(descriptor, edition, nested) {
+		descriptor = decodeDescriptor(descriptor, exports.ServiceDescriptorProto);
+		var service = new Service(descriptor.name && descriptor.name.length ? descriptor.name : "Service" + unnamedServiceIndex++, fromDescriptorOptions(descriptor.options, exports.ServiceOptions));
+		if (!nested) service._edition = edition;
+		if (descriptor.method) for (var i = 0; i < descriptor.method.length; ++i) service.add(Method.fromDescriptor(descriptor.method[i]));
+		return service;
+	};
+	Service.prototype.toDescriptor = function toDescriptor() {
+		var methods = [];
+		for (var i = 0; i < this.methodsArray.length; ++i) methods.push(this._methodsArray[i].toDescriptor());
+		return exports.ServiceDescriptorProto.create({
+			name: this.name,
+			method: methods,
+			options: toDescriptorOptions(this.options, exports.ServiceOptions)
+		});
+	};
+	var unnamedMethodIndex = 0;
+	Method.fromDescriptor = function fromDescriptor(descriptor) {
+		descriptor = decodeDescriptor(descriptor, exports.MethodDescriptorProto);
+		var inputType = descriptor.inputType, outputType = descriptor.outputType;
+		if (inputType != null && inputType !== "") {
+			if (typeof inputType !== "string" || !typeRefRe.test(inputType)) throw Error("illegal type name: " + inputType);
+		}
+		if (outputType != null && outputType !== "") {
+			if (typeof outputType !== "string" || !typeRefRe.test(outputType)) throw Error("illegal type name: " + outputType);
+		}
+		return new Method(descriptor.name && descriptor.name.length ? descriptor.name : "Method" + unnamedMethodIndex++, "rpc", inputType, outputType, Boolean(descriptor.clientStreaming), Boolean(descriptor.serverStreaming), fromDescriptorOptions(descriptor.options, exports.MethodOptions));
+	};
+	Method.prototype.toDescriptor = function toDescriptor() {
+		return exports.MethodDescriptorProto.create({
+			name: this.name,
+			inputType: this.resolvedRequestType ? this.resolvedRequestType.fullName : this.requestType,
+			outputType: this.resolvedResponseType ? this.resolvedResponseType.fullName : this.responseType,
+			clientStreaming: this.requestStream,
+			serverStreaming: this.responseStream,
+			options: toDescriptorOptions(this.options, exports.MethodOptions)
+		});
+	};
+	function fromDescriptorType(type) {
+		switch (type) {
+			case 1: return "double";
+			case 2: return "float";
+			case 3: return "int64";
+			case 4: return "uint64";
+			case 5: return "int32";
+			case 6: return "fixed64";
+			case 7: return "fixed32";
+			case 8: return "bool";
+			case 9: return "string";
+			case 12: return "bytes";
+			case 13: return "uint32";
+			case 15: return "sfixed32";
+			case 16: return "sfixed64";
+			case 17: return "sint32";
+			case 18: return "sint64";
+		}
+		throw Error("illegal type: " + type);
+	}
+	function packableDescriptorType(type) {
+		switch (type) {
+			case 1:
+			case 2:
+			case 3:
+			case 4:
+			case 5:
+			case 6:
+			case 7:
+			case 8:
+			case 13:
+			case 14:
+			case 15:
+			case 16:
+			case 17:
+			case 18: return true;
+		}
+		return false;
+	}
+	function toDescriptorType(type, resolvedType, delimited) {
+		switch (type) {
+			case "double": return 1;
+			case "float": return 2;
+			case "int64": return 3;
+			case "uint64": return 4;
+			case "int32": return 5;
+			case "fixed64": return 6;
+			case "fixed32": return 7;
+			case "bool": return 8;
+			case "string": return 9;
+			case "bytes": return 12;
+			case "uint32": return 13;
+			case "sfixed32": return 15;
+			case "sfixed64": return 16;
+			case "sint32": return 17;
+			case "sint64": return 18;
+		}
+		if (resolvedType instanceof Enum) return 14;
+		if (resolvedType instanceof Type) return delimited ? 10 : 11;
+		throw Error("illegal type: " + type);
+	}
+	function fromDescriptorOptionsRecursive(obj, type) {
+		var val = {};
+		for (var i = 0, field, key; i < type.fieldsArray.length; ++i) {
+			if ((key = (field = type._fieldsArray[i]).name) === "uninterpretedOption") continue;
+			if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+			var newKey = underScore(key);
+			if (field.resolvedType instanceof Type) val[newKey] = fromDescriptorOptionsRecursive(obj[key], field.resolvedType);
+			else if (field.resolvedType instanceof Enum) val[newKey] = field.resolvedType.valuesById[obj[key]];
+			else val[newKey] = obj[key];
+		}
+		return val;
+	}
+	function fromDescriptorOptions(options, type) {
+		if (!options) return void 0;
+		return fromDescriptorOptionsRecursive(type.toObject(options), type);
+	}
+	function toDescriptorOptionsRecursive(obj, type) {
+		var val = {};
+		var keys = Object.keys(obj);
+		for (var i = 0; i < keys.length; ++i) {
+			var key = keys[i];
+			var newKey = $protobuf.util.camelCase(key);
+			if (!Object.prototype.hasOwnProperty.call(type.fields, newKey)) continue;
+			var field = type.fields[newKey];
+			if (field.resolvedType instanceof Type) val[newKey] = toDescriptorOptionsRecursive(obj[key], field.resolvedType);
+			else val[newKey] = obj[key];
+			if (field.repeated && !Array.isArray(val[newKey])) val[newKey] = [val[newKey]];
+		}
+		return val;
+	}
+	function toDescriptorOptions(options, type) {
+		if (!options) return void 0;
+		return type.fromObject(toDescriptorOptionsRecursive(options, type));
+	}
+	function decodeDescriptor(descriptor, type) {
+		if (descriptor instanceof $protobuf.Reader || typeof descriptor.length === "number") return type.decode(descriptor);
+		return descriptor;
+	}
+	function shortname(from, to) {
+		var fromPath = from.fullName.split("."), toPath = to.fullName.split("."), i = 0, j = 0, k = toPath.length - 1;
+		if (!(from instanceof Root) && to instanceof Namespace) while (i < fromPath.length && j < k && fromPath[i] === toPath[j]) {
+			var other = to.lookup(fromPath[i++], true);
+			if (other !== null && other !== to) break;
+			++j;
+		}
+		else for (; i < fromPath.length && j < k && fromPath[i] === toPath[j]; ++i, ++j);
+		return toPath.slice(j).join(".");
+	}
+	function underScore(str) {
+		return str.substring(0, 1) + str.substring(1).replace(/([A-Z])(?=[a-z]|$)/g, function($0, $1) {
+			return "_" + $1.toLowerCase();
+		});
+	}
+	function editionFromDescriptor(fileDescriptor) {
+		if (fileDescriptor.syntax === "editions") switch (fileDescriptor.edition) {
+			case exports.Edition.EDITION_2023: return "2023";
+			case exports.Edition.EDITION_2024: return "2024";
+			default: throw new Error("Unsupported edition " + fileDescriptor.edition);
+		}
+		if (fileDescriptor.syntax === "proto3") return "proto3";
+		return "proto2";
+	}
+	function editionToDescriptor(edition, fileDescriptor) {
+		if (!edition) return;
+		if (edition === "proto2" || edition === "proto3") fileDescriptor.syntax = edition;
+		else {
+			fileDescriptor.syntax = "editions";
+			switch (edition) {
+				case "2023":
+					fileDescriptor.edition = exports.Edition.EDITION_2023;
+					break;
+				case "2024":
+					fileDescriptor.edition = exports.Edition.EDITION_2024;
+					break;
+				default: throw new Error("Unsupported edition " + edition);
+			}
+		}
+	}
+}));
+//#endregion
+//#region src/shared/log/ProtoDecoder.ts
+var import_protobufjs = /* @__PURE__ */ __toESM(require_protobufjs());
+var import_descriptor = /* @__PURE__ */ __toESM(require_descriptor());
+var ProtoDecoder = class ProtoDecoder {
+	root = new import_protobufjs.default.Root();
+	rawDescriptors = [];
+	addDescriptor(data) {
+		let fileDescriptor = import_descriptor.default.FileDescriptorProto.decode(data);
+		if (this.root.files.includes(fileDescriptor.name)) return;
+		this.rawDescriptors.push(data);
+		let filePackage = this.root;
+		if (fileDescriptor.package && fileDescriptor.package.length > 0) filePackage = this.root.define(fileDescriptor.package);
+		if (fileDescriptor.name && fileDescriptor.name.length > 0) {
+			filePackage.filename = fileDescriptor.name;
+			this.root.files.push(fileDescriptor.name);
+		}
+		if (fileDescriptor.messageType) for (let i = 0; i < fileDescriptor.messageType.length; i++) filePackage.add(import_protobufjs.default.Type.fromDescriptor(fileDescriptor.messageType[i], fileDescriptor.syntax));
+		if (fileDescriptor.enumType) for (let i = 0; i < fileDescriptor.enumType.length; i++) filePackage.add(import_protobufjs.default.Enum.fromDescriptor(fileDescriptor.enumType[i]));
+		if (fileDescriptor.extension) for (let i = 0; i < fileDescriptor.extension.length; i++) filePackage.add(import_protobufjs.default.Field.fromDescriptor(fileDescriptor.extension[i]));
+		if (fileDescriptor.service) for (let i = 0; i < fileDescriptor.service.length; i++) filePackage.add(import_protobufjs.default.Service.fromDescriptor(fileDescriptor.service[i]));
+	}
+	decode(name, data) {
+		let type = this.root.lookupType(name);
+		let decodedData = type.decode(data);
+		let schemaTypes = {};
+		let findSchemaTypes = (root, key) => {
+			if (typeof root === "object") {
+				if (Array.isArray(root)) {
+					let arrayTypes = /* @__PURE__ */ new Set();
+					root.forEach((object, index) => {
+						findSchemaTypes(object, key + "/" + index.toString());
+						if (object.$type) arrayTypes.add(ProtoDecoder.getFriendlySchemaType(root[0].$type.name));
+					});
+					if (arrayTypes.size === 1) arrayTypes.forEach((arrayType) => {
+						schemaTypes[key] = arrayType + "[]";
+					});
+				} else if (root.$type) {
+					schemaTypes[key] = ProtoDecoder.getFriendlySchemaType(root.$type.name);
+					Object.keys(root).forEach((childKey) => {
+						findSchemaTypes(root[childKey], key + "/" + childKey);
+					});
+				}
+			}
+		};
+		Object.keys(decodedData).forEach((key) => {
+			findSchemaTypes(decodedData[key], key);
+		});
+		return {
+			data: type.toObject(decodedData, { defaults: true }),
+			schemaTypes
+		};
+	}
+	static getFriendlySchemaType(schemaType) {
+		let result = schemaType;
+		if (schemaType.includes(".")) {
+			let splitType = schemaType.split(".");
+			result = splitType[splitType.length - 1];
+		}
+		if (result.startsWith("Protobuf")) result = result.slice(8);
+		return result;
+	}
+	toSerialized() {
+		return this.rawDescriptors;
+	}
+	static fromSerialized(serializedData) {
+		let decoder = new ProtoDecoder();
+		serializedData.forEach((descriptor) => {
+			decoder.addDescriptor(descriptor);
+		});
+		return decoder;
+	}
+};
+//#endregion
+//#region src/shared/log/LogKeyUtils.ts
+const STRUCT_PREFIX = "struct:";
+const PROTO_PREFIX = "proto:";
+const PHOTON_PREFIX = "photonstruct:";
+const SCHEMA_REGEX = /(?:^|\/)\.schema\/(.*)/;
+const SEPARATOR_REGEX = /* @__PURE__ */ new RegExp(/\/|:/);
+const SEPARATOR_REGEX_PHOENIX = /* @__PURE__ */ new RegExp(/\/|:|_/);
+const PHOENIX_PREFIX = "Phoenix6";
+function isSchema(key) {
+	return SCHEMA_REGEX.test(key);
+}
+function getSchemaType(key) {
+	const match = key.match(SCHEMA_REGEX);
+	return match ? match[1] : null;
+}
+function isChildLog(wpilibType, structuredType) {
+	return wpilibType?.startsWith("log:") === true || structuredType?.startsWith("log:") === true;
+}
+function getChildLogExtension(wpilibType, structuredType) {
+	let logType = wpilibType?.startsWith("log:") ? wpilibType : structuredType?.startsWith("log:") ? structuredType : null;
+	return logType ? logType.slice(4).toLowerCase() : null;
+}
+const MERGE_PREFIX_REGEX = /* @__PURE__ */ new RegExp(/^\/?Log\d+/);
+function isMergePrefix(key) {
+	return MERGE_PREFIX_REGEX.test(key);
+}
+function extractMergePrefix(key) {
+	let match = key.match(MERGE_PREFIX_REGEX);
+	return match === null ? "" : match[0];
+}
+function getStructuredTypeFromRaw(rawType) {
+	if (rawType.startsWith("struct:")) {
+		let schemaType = rawType.split(STRUCT_PREFIX)[1];
+		if (schemaType.endsWith("[]")) schemaType = schemaType.slice(0, -2);
+		return schemaType;
+	} else if (rawType.startsWith("photonstruct:")) return rawType.split(PHOTON_PREFIX)[1];
+	else if (rawType.startsWith("proto:")) return ProtoDecoder.getFriendlySchemaType(rawType.split(PROTO_PREFIX)[1]);
+	else if (rawType === "msgpack" || rawType === "MessagePack") return "MessagePack";
+	else if (rawType === "json" || rawType === "JSON") return "JSON";
+	else if (rawType.startsWith("log:")) return "." + rawType.split("log:")[1].toLowerCase();
+	return null;
+}
+function removeMergePrefix(key) {
+	let prefix = extractMergePrefix(key);
+	if (prefix.length > 0) return key.slice(prefix.length);
+	return key;
+}
+function findKey(log, search) {
+	let fieldKeys = log.getFieldKeys();
+	let bestKey = void 0;
+	let bestKeySearchIndex = Infinity;
+	for (let i = 0; i < fieldKeys.length; i++) {
+		let unmerged = removeMergePrefix(fieldKeys[i]);
+		let searchIndex;
+		if ((searchIndex = search.indexOf(unmerged)) !== -1) {
+			if (searchIndex < bestKeySearchIndex) {
+				bestKey = fieldKeys[i];
+				bestKeySearchIndex = searchIndex;
+			}
+		} else if (unmerged.startsWith("/") && (searchIndex = search.indexOf(unmerged.slice(1))) !== -1) {
+			if (searchIndex < bestKeySearchIndex) {
+				bestKey = fieldKeys[i];
+				bestKeySearchIndex = searchIndex;
+			}
+		}
+	}
+	return bestKey;
+}
+function applyKeyPrefix(prefix, key) {
+	if (prefix.length === 0) return key;
+	else if (key.length === 0 || key === "/") return prefix;
+	else if (key.startsWith("/")) return prefix + key;
+	else return prefix + "/" + key;
+}
+function splitLogKey(key) {
+	let unmergedKey = removeMergePrefix(key);
+	if (unmergedKey.startsWith("Phoenix6") || unmergedKey.startsWith("/Phoenix6")) return key.split(SEPARATOR_REGEX_PHOENIX);
+	else return key.split(SEPARATOR_REGEX);
+}
+function filterFieldByPrefixes(fields, prefixes, alwaysIncludeSchemas = false, ntOnly = false) {
+	let filteredFields = /* @__PURE__ */ new Set();
+	prefixes.split(",").forEach((prefix) => {
+		let prefixSeries = splitLogKey(prefix).filter((item) => item.length > 0);
+		if (ntOnly) prefixSeries.splice(0, 0, "NT");
+		fields.forEach((field) => {
+			let fieldSeries = splitLogKey(field).filter((item) => item.length > 0);
+			if (fieldSeries.length < prefixSeries.length) return;
+			if (prefixSeries.every((prefix, index) => fieldSeries[index].toLowerCase() === prefix.toLowerCase()) || alwaysIncludeSchemas && isSchema(field)) filteredFields.add(field);
+		});
+	});
+	return [...filteredFields];
+}
+//#endregion
+//#region node_modules/fuse.js/dist/fuse.mjs
+function isArray(value) {
+	return !Array.isArray ? getTag(value) === "[object Array]" : Array.isArray(value);
+}
+function baseToString(value) {
+	if (typeof value == "string") return value;
+	let result = value + "";
+	return result == "0" && 1 / value == -Infinity ? "-0" : result;
+}
+function toString(value) {
+	return value == null ? "" : baseToString(value);
+}
+function isString(value) {
+	return typeof value === "string";
+}
+function isNumber(value) {
+	return typeof value === "number";
+}
+function isBoolean(value) {
+	return value === true || value === false || isObjectLike(value) && getTag(value) == "[object Boolean]";
+}
+function isObject(value) {
+	return typeof value === "object";
+}
+function isObjectLike(value) {
+	return isObject(value) && value !== null;
+}
+function isDefined(value) {
+	return value !== void 0 && value !== null;
+}
+function isBlank(value) {
+	return !value.trim().length;
+}
+function getTag(value) {
+	return value == null ? value === void 0 ? "[object Undefined]" : "[object Null]" : Object.prototype.toString.call(value);
+}
+const INCORRECT_INDEX_TYPE = "Incorrect 'index' type";
+const LOGICAL_SEARCH_INVALID_QUERY_FOR_KEY = (key) => `Invalid value for key ${key}`;
+const PATTERN_LENGTH_TOO_LARGE = (max) => `Pattern length exceeds max of ${max}.`;
+const MISSING_KEY_PROPERTY = (name) => `Missing ${name} property in key`;
+const INVALID_KEY_WEIGHT_VALUE = (key) => `Property 'weight' in key '${key}' must be a positive integer`;
+const hasOwn = Object.prototype.hasOwnProperty;
+var KeyStore = class {
+	constructor(keys) {
+		this._keys = [];
+		this._keyMap = {};
+		let totalWeight = 0;
+		keys.forEach((key) => {
+			let obj = createKey(key);
+			this._keys.push(obj);
+			this._keyMap[obj.id] = obj;
+			totalWeight += obj.weight;
+		});
+		this._keys.forEach((key) => {
+			key.weight /= totalWeight;
+		});
+	}
+	get(keyId) {
+		return this._keyMap[keyId];
+	}
+	keys() {
+		return this._keys;
+	}
+	toJSON() {
+		return JSON.stringify(this._keys);
+	}
+};
+function createKey(key) {
+	let path = null;
+	let id = null;
+	let src = null;
+	let weight = 1;
+	let getFn = null;
+	if (isString(key) || isArray(key)) {
+		src = key;
+		path = createKeyPath(key);
+		id = createKeyId(key);
+	} else {
+		if (!hasOwn.call(key, "name")) throw new Error(MISSING_KEY_PROPERTY("name"));
+		const name = key.name;
+		src = name;
+		if (hasOwn.call(key, "weight")) {
+			weight = key.weight;
+			if (weight <= 0) throw new Error(INVALID_KEY_WEIGHT_VALUE(name));
+		}
+		path = createKeyPath(name);
+		id = createKeyId(name);
+		getFn = key.getFn;
+	}
+	return {
+		path,
+		id,
+		weight,
+		src,
+		getFn
+	};
+}
+function createKeyPath(key) {
+	return isArray(key) ? key : key.split(".");
+}
+function createKeyId(key) {
+	return isArray(key) ? key.join(".") : key;
+}
+function get(obj, path) {
+	let list = [];
+	let arr = false;
+	const deepGet = (obj, path, index) => {
+		if (!isDefined(obj)) return;
+		if (!path[index]) list.push(obj);
+		else {
+			const value = obj[path[index]];
+			if (!isDefined(value)) return;
+			if (index === path.length - 1 && (isString(value) || isNumber(value) || isBoolean(value))) list.push(toString(value));
+			else if (isArray(value)) {
+				arr = true;
+				for (let i = 0, len = value.length; i < len; i += 1) deepGet(value[i], path, index + 1);
+			} else if (path.length) deepGet(value, path, index + 1);
+		}
+	};
+	deepGet(obj, isString(path) ? path.split(".") : path, 0);
+	return arr ? list : list[0];
+}
+const MatchOptions = {
+	includeMatches: false,
+	findAllMatches: false,
+	minMatchCharLength: 1
+};
+const BasicOptions = {
+	isCaseSensitive: false,
+	includeScore: false,
+	keys: [],
+	shouldSort: true,
+	sortFn: (a, b) => a.score === b.score ? a.idx < b.idx ? -1 : 1 : a.score < b.score ? -1 : 1
+};
+const FuzzyOptions = {
+	location: 0,
+	threshold: .6,
+	distance: 100
+};
+const AdvancedOptions = {
+	useExtendedSearch: false,
+	getFn: get,
+	ignoreLocation: false,
+	ignoreFieldNorm: false,
+	fieldNormWeight: 1
+};
+var Config = {
+	...BasicOptions,
+	...MatchOptions,
+	...FuzzyOptions,
+	...AdvancedOptions
+};
+const SPACE = /[^ ]+/g;
+function norm(weight = 1, mantissa = 3) {
+	const cache = /* @__PURE__ */ new Map();
+	const m = Math.pow(10, mantissa);
+	return {
+		get(value) {
+			const numTokens = value.match(SPACE).length;
+			if (cache.has(numTokens)) return cache.get(numTokens);
+			const norm = 1 / Math.pow(numTokens, .5 * weight);
+			const n = parseFloat(Math.round(norm * m) / m);
+			cache.set(numTokens, n);
+			return n;
+		},
+		clear() {
+			cache.clear();
+		}
+	};
+}
+var FuseIndex = class {
+	constructor({ getFn = Config.getFn, fieldNormWeight = Config.fieldNormWeight } = {}) {
+		this.norm = norm(fieldNormWeight, 3);
+		this.getFn = getFn;
+		this.isCreated = false;
+		this.setIndexRecords();
+	}
+	setSources(docs = []) {
+		this.docs = docs;
+	}
+	setIndexRecords(records = []) {
+		this.records = records;
+	}
+	setKeys(keys = []) {
+		this.keys = keys;
+		this._keysMap = {};
+		keys.forEach((key, idx) => {
+			this._keysMap[key.id] = idx;
+		});
+	}
+	create() {
+		if (this.isCreated || !this.docs.length) return;
+		this.isCreated = true;
+		if (isString(this.docs[0])) this.docs.forEach((doc, docIndex) => {
+			this._addString(doc, docIndex);
+		});
+		else this.docs.forEach((doc, docIndex) => {
+			this._addObject(doc, docIndex);
+		});
+		this.norm.clear();
+	}
+	add(doc) {
+		const idx = this.size();
+		if (isString(doc)) this._addString(doc, idx);
+		else this._addObject(doc, idx);
+	}
+	removeAt(idx) {
+		this.records.splice(idx, 1);
+		for (let i = idx, len = this.size(); i < len; i += 1) this.records[i].i -= 1;
+	}
+	getValueForItemAtKeyId(item, keyId) {
+		return item[this._keysMap[keyId]];
+	}
+	size() {
+		return this.records.length;
+	}
+	_addString(doc, docIndex) {
+		if (!isDefined(doc) || isBlank(doc)) return;
+		let record = {
+			v: doc,
+			i: docIndex,
+			n: this.norm.get(doc)
+		};
+		this.records.push(record);
+	}
+	_addObject(doc, docIndex) {
+		let record = {
+			i: docIndex,
+			$: {}
+		};
+		this.keys.forEach((key, keyIndex) => {
+			let value = key.getFn ? key.getFn(doc) : this.getFn(doc, key.path);
+			if (!isDefined(value)) return;
+			if (isArray(value)) {
+				let subRecords = [];
+				const stack = [{
+					nestedArrIndex: -1,
+					value
+				}];
+				while (stack.length) {
+					const { nestedArrIndex, value } = stack.pop();
+					if (!isDefined(value)) continue;
+					if (isString(value) && !isBlank(value)) {
+						let subRecord = {
+							v: value,
+							i: nestedArrIndex,
+							n: this.norm.get(value)
+						};
+						subRecords.push(subRecord);
+					} else if (isArray(value)) value.forEach((item, k) => {
+						stack.push({
+							nestedArrIndex: k,
+							value: item
+						});
+					});
+				}
+				record.$[keyIndex] = subRecords;
+			} else if (isString(value) && !isBlank(value)) {
+				let subRecord = {
+					v: value,
+					n: this.norm.get(value)
+				};
+				record.$[keyIndex] = subRecord;
+			}
+		});
+		this.records.push(record);
+	}
+	toJSON() {
+		return {
+			keys: this.keys,
+			records: this.records
+		};
+	}
+};
+function createIndex(keys, docs, { getFn = Config.getFn, fieldNormWeight = Config.fieldNormWeight } = {}) {
+	const myIndex = new FuseIndex({
+		getFn,
+		fieldNormWeight
+	});
+	myIndex.setKeys(keys.map(createKey));
+	myIndex.setSources(docs);
+	myIndex.create();
+	return myIndex;
+}
+function parseIndex(data, { getFn = Config.getFn, fieldNormWeight = Config.fieldNormWeight } = {}) {
+	const { keys, records } = data;
+	const myIndex = new FuseIndex({
+		getFn,
+		fieldNormWeight
+	});
+	myIndex.setKeys(keys);
+	myIndex.setIndexRecords(records);
+	return myIndex;
+}
+function computeScore$1(pattern, { errors = 0, currentLocation = 0, expectedLocation = 0, distance = Config.distance, ignoreLocation = Config.ignoreLocation } = {}) {
+	const accuracy = errors / pattern.length;
+	if (ignoreLocation) return accuracy;
+	const proximity = Math.abs(expectedLocation - currentLocation);
+	if (!distance) return proximity ? 1 : accuracy;
+	return accuracy + proximity / distance;
+}
+function convertMaskToIndices(matchmask = [], minMatchCharLength = Config.minMatchCharLength) {
+	let indices = [];
+	let start = -1;
+	let end = -1;
+	let i = 0;
+	for (let len = matchmask.length; i < len; i += 1) {
+		let match = matchmask[i];
+		if (match && start === -1) start = i;
+		else if (!match && start !== -1) {
+			end = i - 1;
+			if (end - start + 1 >= minMatchCharLength) indices.push([start, end]);
+			start = -1;
+		}
+	}
+	if (matchmask[i - 1] && i - start >= minMatchCharLength) indices.push([start, i - 1]);
+	return indices;
+}
+const MAX_BITS = 32;
+function search(text, pattern, patternAlphabet, { location = Config.location, distance = Config.distance, threshold = Config.threshold, findAllMatches = Config.findAllMatches, minMatchCharLength = Config.minMatchCharLength, includeMatches = Config.includeMatches, ignoreLocation = Config.ignoreLocation } = {}) {
+	if (pattern.length > MAX_BITS) throw new Error(PATTERN_LENGTH_TOO_LARGE(MAX_BITS));
+	const patternLen = pattern.length;
+	const textLen = text.length;
+	const expectedLocation = Math.max(0, Math.min(location, textLen));
+	let currentThreshold = threshold;
+	let bestLocation = expectedLocation;
+	const computeMatches = minMatchCharLength > 1 || includeMatches;
+	const matchMask = computeMatches ? Array(textLen) : [];
+	let index;
+	while ((index = text.indexOf(pattern, bestLocation)) > -1) {
+		let score = computeScore$1(pattern, {
+			currentLocation: index,
+			expectedLocation,
+			distance,
+			ignoreLocation
+		});
+		currentThreshold = Math.min(score, currentThreshold);
+		bestLocation = index + patternLen;
+		if (computeMatches) {
+			let i = 0;
+			while (i < patternLen) {
+				matchMask[index + i] = 1;
+				i += 1;
+			}
+		}
+	}
+	bestLocation = -1;
+	let lastBitArr = [];
+	let finalScore = 1;
+	let binMax = patternLen + textLen;
+	const mask = 1 << patternLen - 1;
+	for (let i = 0; i < patternLen; i += 1) {
+		let binMin = 0;
+		let binMid = binMax;
+		while (binMin < binMid) {
+			if (computeScore$1(pattern, {
+				errors: i,
+				currentLocation: expectedLocation + binMid,
+				expectedLocation,
+				distance,
+				ignoreLocation
+			}) <= currentThreshold) binMin = binMid;
+			else binMax = binMid;
+			binMid = Math.floor((binMax - binMin) / 2 + binMin);
+		}
+		binMax = binMid;
+		let start = Math.max(1, expectedLocation - binMid + 1);
+		let finish = findAllMatches ? textLen : Math.min(expectedLocation + binMid, textLen) + patternLen;
+		let bitArr = Array(finish + 2);
+		bitArr[finish + 1] = (1 << i) - 1;
+		for (let j = finish; j >= start; j -= 1) {
+			let currentLocation = j - 1;
+			let charMatch = patternAlphabet[text.charAt(currentLocation)];
+			if (computeMatches) matchMask[currentLocation] = +!!charMatch;
+			bitArr[j] = (bitArr[j + 1] << 1 | 1) & charMatch;
+			if (i) bitArr[j] |= (lastBitArr[j + 1] | lastBitArr[j]) << 1 | 1 | lastBitArr[j + 1];
+			if (bitArr[j] & mask) {
+				finalScore = computeScore$1(pattern, {
+					errors: i,
+					currentLocation,
+					expectedLocation,
+					distance,
+					ignoreLocation
+				});
+				if (finalScore <= currentThreshold) {
+					currentThreshold = finalScore;
+					bestLocation = currentLocation;
+					if (bestLocation <= expectedLocation) break;
+					start = Math.max(1, 2 * expectedLocation - bestLocation);
+				}
+			}
+		}
+		if (computeScore$1(pattern, {
+			errors: i + 1,
+			currentLocation: expectedLocation,
+			expectedLocation,
+			distance,
+			ignoreLocation
+		}) > currentThreshold) break;
+		lastBitArr = bitArr;
+	}
+	const result = {
+		isMatch: bestLocation >= 0,
+		score: Math.max(.001, finalScore)
+	};
+	if (computeMatches) {
+		const indices = convertMaskToIndices(matchMask, minMatchCharLength);
+		if (!indices.length) result.isMatch = false;
+		else if (includeMatches) result.indices = indices;
+	}
+	return result;
+}
+function createPatternAlphabet(pattern) {
+	let mask = {};
+	for (let i = 0, len = pattern.length; i < len; i += 1) {
+		const char = pattern.charAt(i);
+		mask[char] = (mask[char] || 0) | 1 << len - i - 1;
+	}
+	return mask;
+}
+var BitapSearch = class {
+	constructor(pattern, { location = Config.location, threshold = Config.threshold, distance = Config.distance, includeMatches = Config.includeMatches, findAllMatches = Config.findAllMatches, minMatchCharLength = Config.minMatchCharLength, isCaseSensitive = Config.isCaseSensitive, ignoreLocation = Config.ignoreLocation } = {}) {
+		this.options = {
+			location,
+			threshold,
+			distance,
+			includeMatches,
+			findAllMatches,
+			minMatchCharLength,
+			isCaseSensitive,
+			ignoreLocation
+		};
+		this.pattern = isCaseSensitive ? pattern : pattern.toLowerCase();
+		this.chunks = [];
+		if (!this.pattern.length) return;
+		const addChunk = (pattern, startIndex) => {
+			this.chunks.push({
+				pattern,
+				alphabet: createPatternAlphabet(pattern),
+				startIndex
+			});
+		};
+		const len = this.pattern.length;
+		if (len > MAX_BITS) {
+			let i = 0;
+			const remainder = len % MAX_BITS;
+			const end = len - remainder;
+			while (i < end) {
+				addChunk(this.pattern.substr(i, MAX_BITS), i);
+				i += MAX_BITS;
+			}
+			if (remainder) {
+				const startIndex = len - MAX_BITS;
+				addChunk(this.pattern.substr(startIndex), startIndex);
+			}
+		} else addChunk(this.pattern, 0);
+	}
+	searchIn(text) {
+		const { isCaseSensitive, includeMatches } = this.options;
+		if (!isCaseSensitive) text = text.toLowerCase();
+		if (this.pattern === text) {
+			let result = {
+				isMatch: true,
+				score: 0
+			};
+			if (includeMatches) result.indices = [[0, text.length - 1]];
+			return result;
+		}
+		const { location, distance, threshold, findAllMatches, minMatchCharLength, ignoreLocation } = this.options;
+		let allIndices = [];
+		let totalScore = 0;
+		let hasMatches = false;
+		this.chunks.forEach(({ pattern, alphabet, startIndex }) => {
+			const { isMatch, score, indices } = search(text, pattern, alphabet, {
+				location: location + startIndex,
+				distance,
+				threshold,
+				findAllMatches,
+				minMatchCharLength,
+				includeMatches,
+				ignoreLocation
+			});
+			if (isMatch) hasMatches = true;
+			totalScore += score;
+			if (isMatch && indices) allIndices = [...allIndices, ...indices];
+		});
+		let result = {
+			isMatch: hasMatches,
+			score: hasMatches ? totalScore / this.chunks.length : 1
+		};
+		if (hasMatches && includeMatches) result.indices = allIndices;
+		return result;
+	}
+};
+var BaseMatch = class {
+	constructor(pattern) {
+		this.pattern = pattern;
+	}
+	static isMultiMatch(pattern) {
+		return getMatch(pattern, this.multiRegex);
+	}
+	static isSingleMatch(pattern) {
+		return getMatch(pattern, this.singleRegex);
+	}
+	search() {}
+};
+function getMatch(pattern, exp) {
+	const matches = pattern.match(exp);
+	return matches ? matches[1] : null;
+}
+var ExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "exact";
+	}
+	static get multiRegex() {
+		return /^="(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^=(.*)$/;
+	}
+	search(text) {
+		const isMatch = text === this.pattern;
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [0, this.pattern.length - 1]
+		};
+	}
+};
+var InverseExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "inverse-exact";
+	}
+	static get multiRegex() {
+		return /^!"(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^!(.*)$/;
+	}
+	search(text) {
+		const isMatch = text.indexOf(this.pattern) === -1;
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [0, text.length - 1]
+		};
+	}
+};
+var PrefixExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "prefix-exact";
+	}
+	static get multiRegex() {
+		return /^\^"(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^\^(.*)$/;
+	}
+	search(text) {
+		const isMatch = text.startsWith(this.pattern);
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [0, this.pattern.length - 1]
+		};
+	}
+};
+var InversePrefixExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "inverse-prefix-exact";
+	}
+	static get multiRegex() {
+		return /^!\^"(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^!\^(.*)$/;
+	}
+	search(text) {
+		const isMatch = !text.startsWith(this.pattern);
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [0, text.length - 1]
+		};
+	}
+};
+var SuffixExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "suffix-exact";
+	}
+	static get multiRegex() {
+		return /^"(.*)"\$$/;
+	}
+	static get singleRegex() {
+		return /^(.*)\$$/;
+	}
+	search(text) {
+		const isMatch = text.endsWith(this.pattern);
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [text.length - this.pattern.length, text.length - 1]
+		};
+	}
+};
+var InverseSuffixExactMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "inverse-suffix-exact";
+	}
+	static get multiRegex() {
+		return /^!"(.*)"\$$/;
+	}
+	static get singleRegex() {
+		return /^!(.*)\$$/;
+	}
+	search(text) {
+		const isMatch = !text.endsWith(this.pattern);
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices: [0, text.length - 1]
+		};
+	}
+};
+var FuzzyMatch = class extends BaseMatch {
+	constructor(pattern, { location = Config.location, threshold = Config.threshold, distance = Config.distance, includeMatches = Config.includeMatches, findAllMatches = Config.findAllMatches, minMatchCharLength = Config.minMatchCharLength, isCaseSensitive = Config.isCaseSensitive, ignoreLocation = Config.ignoreLocation } = {}) {
+		super(pattern);
+		this._bitapSearch = new BitapSearch(pattern, {
+			location,
+			threshold,
+			distance,
+			includeMatches,
+			findAllMatches,
+			minMatchCharLength,
+			isCaseSensitive,
+			ignoreLocation
+		});
+	}
+	static get type() {
+		return "fuzzy";
+	}
+	static get multiRegex() {
+		return /^"(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^(.*)$/;
+	}
+	search(text) {
+		return this._bitapSearch.searchIn(text);
+	}
+};
+var IncludeMatch = class extends BaseMatch {
+	constructor(pattern) {
+		super(pattern);
+	}
+	static get type() {
+		return "include";
+	}
+	static get multiRegex() {
+		return /^'"(.*)"$/;
+	}
+	static get singleRegex() {
+		return /^'(.*)$/;
+	}
+	search(text) {
+		let location = 0;
+		let index;
+		const indices = [];
+		const patternLen = this.pattern.length;
+		while ((index = text.indexOf(this.pattern, location)) > -1) {
+			location = index + patternLen;
+			indices.push([index, location - 1]);
+		}
+		const isMatch = !!indices.length;
+		return {
+			isMatch,
+			score: isMatch ? 0 : 1,
+			indices
+		};
+	}
+};
+const searchers = [
+	ExactMatch,
+	IncludeMatch,
+	PrefixExactMatch,
+	InversePrefixExactMatch,
+	InverseSuffixExactMatch,
+	SuffixExactMatch,
+	InverseExactMatch,
+	FuzzyMatch
+];
+const searchersLen = searchers.length;
+const SPACE_RE = / +(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/;
+const OR_TOKEN = "|";
+function parseQuery(pattern, options = {}) {
+	return pattern.split(OR_TOKEN).map((item) => {
+		let query = item.trim().split(SPACE_RE).filter((item) => item && !!item.trim());
+		let results = [];
+		for (let i = 0, len = query.length; i < len; i += 1) {
+			const queryItem = query[i];
+			let found = false;
+			let idx = -1;
+			while (!found && ++idx < searchersLen) {
+				const searcher = searchers[idx];
+				let token = searcher.isMultiMatch(queryItem);
+				if (token) {
+					results.push(new searcher(token, options));
+					found = true;
+				}
+			}
+			if (found) continue;
+			idx = -1;
+			while (++idx < searchersLen) {
+				const searcher = searchers[idx];
+				let token = searcher.isSingleMatch(queryItem);
+				if (token) {
+					results.push(new searcher(token, options));
+					break;
+				}
+			}
+		}
+		return results;
+	});
+}
+const MultiMatchSet = new Set([FuzzyMatch.type, IncludeMatch.type]);
+var ExtendedSearch = class {
+	constructor(pattern, { isCaseSensitive = Config.isCaseSensitive, includeMatches = Config.includeMatches, minMatchCharLength = Config.minMatchCharLength, ignoreLocation = Config.ignoreLocation, findAllMatches = Config.findAllMatches, location = Config.location, threshold = Config.threshold, distance = Config.distance } = {}) {
+		this.query = null;
+		this.options = {
+			isCaseSensitive,
+			includeMatches,
+			minMatchCharLength,
+			findAllMatches,
+			ignoreLocation,
+			location,
+			threshold,
+			distance
+		};
+		this.pattern = isCaseSensitive ? pattern : pattern.toLowerCase();
+		this.query = parseQuery(this.pattern, this.options);
+	}
+	static condition(_, options) {
+		return options.useExtendedSearch;
+	}
+	searchIn(text) {
+		const query = this.query;
+		if (!query) return {
+			isMatch: false,
+			score: 1
+		};
+		const { includeMatches, isCaseSensitive } = this.options;
+		text = isCaseSensitive ? text : text.toLowerCase();
+		let numMatches = 0;
+		let allIndices = [];
+		let totalScore = 0;
+		for (let i = 0, qLen = query.length; i < qLen; i += 1) {
+			const searchers = query[i];
+			allIndices.length = 0;
+			numMatches = 0;
+			for (let j = 0, pLen = searchers.length; j < pLen; j += 1) {
+				const searcher = searchers[j];
+				const { isMatch, indices, score } = searcher.search(text);
+				if (isMatch) {
+					numMatches += 1;
+					totalScore += score;
+					if (includeMatches) {
+						const type = searcher.constructor.type;
+						if (MultiMatchSet.has(type)) allIndices = [...allIndices, ...indices];
+						else allIndices.push(indices);
+					}
+				} else {
+					totalScore = 0;
+					numMatches = 0;
+					allIndices.length = 0;
+					break;
+				}
+			}
+			if (numMatches) {
+				let result = {
+					isMatch: true,
+					score: totalScore / numMatches
+				};
+				if (includeMatches) result.indices = allIndices;
+				return result;
+			}
+		}
+		return {
+			isMatch: false,
+			score: 1
+		};
+	}
+};
+const registeredSearchers = [];
+function register(...args) {
+	registeredSearchers.push(...args);
+}
+function createSearcher(pattern, options) {
+	for (let i = 0, len = registeredSearchers.length; i < len; i += 1) {
+		let searcherClass = registeredSearchers[i];
+		if (searcherClass.condition(pattern, options)) return new searcherClass(pattern, options);
+	}
+	return new BitapSearch(pattern, options);
+}
+const LogicalOperator = {
+	AND: "$and",
+	OR: "$or"
+};
+const KeyType = {
+	PATH: "$path",
+	PATTERN: "$val"
+};
+const isExpression = (query) => !!(query[LogicalOperator.AND] || query[LogicalOperator.OR]);
+const isPath = (query) => !!query[KeyType.PATH];
+const isLeaf = (query) => !isArray(query) && isObject(query) && !isExpression(query);
+const convertToExplicit = (query) => ({ [LogicalOperator.AND]: Object.keys(query).map((key) => ({ [key]: query[key] })) });
+function parse(query, options, { auto = true } = {}) {
+	const next = (query) => {
+		let keys = Object.keys(query);
+		const isQueryPath = isPath(query);
+		if (!isQueryPath && keys.length > 1 && !isExpression(query)) return next(convertToExplicit(query));
+		if (isLeaf(query)) {
+			const key = isQueryPath ? query[KeyType.PATH] : keys[0];
+			const pattern = isQueryPath ? query[KeyType.PATTERN] : query[key];
+			if (!isString(pattern)) throw new Error(LOGICAL_SEARCH_INVALID_QUERY_FOR_KEY(key));
+			const obj = {
+				keyId: createKeyId(key),
+				pattern
+			};
+			if (auto) obj.searcher = createSearcher(pattern, options);
+			return obj;
+		}
+		let node = {
+			children: [],
+			operator: keys[0]
+		};
+		keys.forEach((key) => {
+			const value = query[key];
+			if (isArray(value)) value.forEach((item) => {
+				node.children.push(next(item));
+			});
+		});
+		return node;
+	};
+	if (!isExpression(query)) query = convertToExplicit(query);
+	return next(query);
+}
+function computeScore(results, { ignoreFieldNorm = Config.ignoreFieldNorm }) {
+	results.forEach((result) => {
+		let totalScore = 1;
+		result.matches.forEach(({ key, norm, score }) => {
+			const weight = key ? key.weight : null;
+			totalScore *= Math.pow(score === 0 && weight ? Number.EPSILON : score, (weight || 1) * (ignoreFieldNorm ? 1 : norm));
+		});
+		result.score = totalScore;
+	});
+}
+function transformMatches(result, data) {
+	const matches = result.matches;
+	data.matches = [];
+	if (!isDefined(matches)) return;
+	matches.forEach((match) => {
+		if (!isDefined(match.indices) || !match.indices.length) return;
+		const { indices, value } = match;
+		let obj = {
+			indices,
+			value
+		};
+		if (match.key) obj.key = match.key.src;
+		if (match.idx > -1) obj.refIndex = match.idx;
+		data.matches.push(obj);
+	});
+}
+function transformScore(result, data) {
+	data.score = result.score;
+}
+function format(results, docs, { includeMatches = Config.includeMatches, includeScore = Config.includeScore } = {}) {
+	const transformers = [];
+	if (includeMatches) transformers.push(transformMatches);
+	if (includeScore) transformers.push(transformScore);
+	return results.map((result) => {
+		const { idx } = result;
+		const data = {
+			item: docs[idx],
+			refIndex: idx
+		};
+		if (transformers.length) transformers.forEach((transformer) => {
+			transformer(result, data);
+		});
+		return data;
+	});
+}
+var Fuse = class {
+	constructor(docs, options = {}, index) {
+		this.options = {
+			...Config,
+			...options
+		};
+		if (this.options.useExtendedSearch && false);
+		this._keyStore = new KeyStore(this.options.keys);
+		this.setCollection(docs, index);
+	}
+	setCollection(docs, index) {
+		this._docs = docs;
+		if (index && !(index instanceof FuseIndex)) throw new Error(INCORRECT_INDEX_TYPE);
+		this._myIndex = index || createIndex(this.options.keys, this._docs, {
+			getFn: this.options.getFn,
+			fieldNormWeight: this.options.fieldNormWeight
+		});
+	}
+	add(doc) {
+		if (!isDefined(doc)) return;
+		this._docs.push(doc);
+		this._myIndex.add(doc);
+	}
+	remove(predicate = () => false) {
+		const results = [];
+		for (let i = 0, len = this._docs.length; i < len; i += 1) {
+			const doc = this._docs[i];
+			if (predicate(doc, i)) {
+				this.removeAt(i);
+				i -= 1;
+				len -= 1;
+				results.push(doc);
+			}
+		}
+		return results;
+	}
+	removeAt(idx) {
+		this._docs.splice(idx, 1);
+		this._myIndex.removeAt(idx);
+	}
+	getIndex() {
+		return this._myIndex;
+	}
+	search(query, { limit = -1 } = {}) {
+		const { includeMatches, includeScore, shouldSort, sortFn, ignoreFieldNorm } = this.options;
+		let results = isString(query) ? isString(this._docs[0]) ? this._searchStringList(query) : this._searchObjectList(query) : this._searchLogical(query);
+		computeScore(results, { ignoreFieldNorm });
+		if (shouldSort) results.sort(sortFn);
+		if (isNumber(limit) && limit > -1) results = results.slice(0, limit);
+		return format(results, this._docs, {
+			includeMatches,
+			includeScore
+		});
+	}
+	_searchStringList(query) {
+		const searcher = createSearcher(query, this.options);
+		const { records } = this._myIndex;
+		const results = [];
+		records.forEach(({ v: text, i: idx, n: norm }) => {
+			if (!isDefined(text)) return;
+			const { isMatch, score, indices } = searcher.searchIn(text);
+			if (isMatch) results.push({
+				item: text,
+				idx,
+				matches: [{
+					score,
+					value: text,
+					norm,
+					indices
+				}]
+			});
+		});
+		return results;
+	}
+	_searchLogical(query) {
+		const expression = parse(query, this.options);
+		const evaluate = (node, item, idx) => {
+			if (!node.children) {
+				const { keyId, searcher } = node;
+				const matches = this._findMatches({
+					key: this._keyStore.get(keyId),
+					value: this._myIndex.getValueForItemAtKeyId(item, keyId),
+					searcher
+				});
+				if (matches && matches.length) return [{
+					idx,
+					item,
+					matches
+				}];
+				return [];
+			}
+			const res = [];
+			for (let i = 0, len = node.children.length; i < len; i += 1) {
+				const child = node.children[i];
+				const result = evaluate(child, item, idx);
+				if (result.length) res.push(...result);
+				else if (node.operator === LogicalOperator.AND) return [];
+			}
+			return res;
+		};
+		const records = this._myIndex.records;
+		const resultMap = {};
+		const results = [];
+		records.forEach(({ $: item, i: idx }) => {
+			if (isDefined(item)) {
+				let expResults = evaluate(expression, item, idx);
+				if (expResults.length) {
+					if (!resultMap[idx]) {
+						resultMap[idx] = {
+							idx,
+							item,
+							matches: []
+						};
+						results.push(resultMap[idx]);
+					}
+					expResults.forEach(({ matches }) => {
+						resultMap[idx].matches.push(...matches);
+					});
+				}
+			}
+		});
+		return results;
+	}
+	_searchObjectList(query) {
+		const searcher = createSearcher(query, this.options);
+		const { keys, records } = this._myIndex;
+		const results = [];
+		records.forEach(({ $: item, i: idx }) => {
+			if (!isDefined(item)) return;
+			let matches = [];
+			keys.forEach((key, keyIndex) => {
+				matches.push(...this._findMatches({
+					key,
+					value: item[keyIndex],
+					searcher
+				}));
+			});
+			if (matches.length) results.push({
+				idx,
+				item,
+				matches
+			});
+		});
+		return results;
+	}
+	_findMatches({ key, value, searcher }) {
+		if (!isDefined(value)) return [];
+		let matches = [];
+		if (isArray(value)) value.forEach(({ v: text, i: idx, n: norm }) => {
+			if (!isDefined(text)) return;
+			const { isMatch, score, indices } = searcher.searchIn(text);
+			if (isMatch) matches.push({
+				score,
+				key,
+				value: text,
+				idx,
+				norm,
+				indices
+			});
+		});
+		else {
+			const { v: text, n: norm } = value;
+			const { isMatch, score, indices } = searcher.searchIn(text);
+			if (isMatch) matches.push({
+				score,
+				key,
+				value: text,
+				norm,
+				indices
+			});
+		}
+		return matches;
+	}
+};
+Fuse.version = "7.0.0";
+Fuse.createIndex = createIndex;
+Fuse.parseIndex = parseIndex;
+Fuse.config = Config;
+Fuse.parseQuery = parse;
+register(ExtendedSearch);
+const TYPE_KEY = ".type";
+function getLogValueText(value, type) {
+	if (value === null) return "null";
+	else if (type === LoggableType_default.Raw) {
+		let array = value;
+		if (array.length === 0) return "(empty)";
+		let textArray = [];
+		array.slice(0, 500).forEach((byte) => {
+			textArray.push((byte & 255).toString(16).padStart(2, "0"));
+		});
+		if (array.length > 500) textArray.push("...");
+		return textArray.join("-");
+	} else if (Array.isArray(value)) {
+		let limitedArray = value.slice(0, 500);
+		if (limitedArray.length < value.length) limitedArray.push("...");
+		return "[" + limitedArray.map((x) => JSON.stringify(x)).join(", ") + "]";
+	} else return JSON.stringify(value);
+}
+function getOrDefault(log, key, type, timestamp, defaultValue, uuid) {
+	if (log.getType(key) === type) {
+		let logData = log.getRange(key, timestamp, timestamp, uuid);
+		if (logData !== void 0 && logData.values.length > 0 && logData.timestamps[0] <= timestamp) return logData.values[0];
+	}
+	return defaultValue;
+}
+function logValuesEqual(type, a, b) {
+	switch (type) {
+		case LoggableType_default.Boolean:
+		case LoggableType_default.Number:
+		case LoggableType_default.String: return a === b;
+		case LoggableType_default.BooleanArray:
+		case LoggableType_default.NumberArray:
+		case LoggableType_default.StringArray: return arraysEqual(a, b);
+		case LoggableType_default.Raw: {
+			let aRaw = a;
+			let bRaw = b;
+			if (aRaw.byteLength !== bRaw.byteLength) return false;
+			for (let i = 0; i < aRaw.byteLength; i++) if (aRaw[i] !== bRaw[i]) return false;
+			return true;
+		}
+		default: return false;
+	}
+}
+function getURCLKeys(log) {
+	return log.getFieldKeys().filter((key) => {
+		let wpilibType = log.getWpilibType(key);
+		return wpilibType !== null && wpilibType.startsWith("URCL");
+	});
+}
+const SEARCH_FUSE = new Fuse([], {
+	findAllMatches: true,
+	ignoreLocation: true
+});
+function searchFields(log, query) {
+	if (query.length === 0) return [];
+	SEARCH_FUSE.setCollection(log.getFieldKeys());
+	return SEARCH_FUSE.search(query).slice(0, 128).map((field) => field.item);
+}
+var LogFieldIterator = class {
+	data;
+	idx = 0;
+	constructor(data) {
+		this.data = data;
+	}
+	getAtTime(time) {
+		if (!this.data) return void 0;
+		while (this.idx + 1 < this.data.timestamps.length && this.data.timestamps[this.idx + 1] <= time) this.idx++;
+		if (this.idx < this.data.timestamps.length && this.data.timestamps[this.idx] <= time) return this.data.values[this.idx];
+	}
+};
+//#endregion
+//#region src/shared/MatchInfo.ts
+var MatchType;
+(function(MatchType) {
+	MatchType[MatchType["Practice"] = 1] = "Practice";
+	MatchType[MatchType["Qualification"] = 2] = "Qualification";
+	MatchType[MatchType["Elimination"] = 3] = "Elimination";
+})(MatchType || (MatchType = {}));
+var PlayoffType;
+(function(PlayoffType) {
+	PlayoffType[PlayoffType["BRACKET_16_TEAM"] = 1] = "BRACKET_16_TEAM";
+	PlayoffType[PlayoffType["BRACKET_8_TEAM"] = 0] = "BRACKET_8_TEAM";
+	PlayoffType[PlayoffType["BRACKET_4_TEAM"] = 2] = "BRACKET_4_TEAM";
+	PlayoffType[PlayoffType["BRACKET_2_TEAM"] = 9] = "BRACKET_2_TEAM";
+	PlayoffType[PlayoffType["AVG_SCORE_8_TEAM"] = 3] = "AVG_SCORE_8_TEAM";
+	PlayoffType[PlayoffType["ROUND_ROBIN_6_TEAM"] = 4] = "ROUND_ROBIN_6_TEAM";
+	PlayoffType[PlayoffType["LEGACY_DOUBLE_ELIM_8_TEAM"] = 5] = "LEGACY_DOUBLE_ELIM_8_TEAM";
+	PlayoffType[PlayoffType["DOUBLE_ELIM_8_TEAM"] = 10] = "DOUBLE_ELIM_8_TEAM";
+	PlayoffType[PlayoffType["DOUBLE_ELIM_4_TEAM"] = 11] = "DOUBLE_ELIM_4_TEAM";
+	PlayoffType[PlayoffType["BO5_FINALS"] = 6] = "BO5_FINALS";
+	PlayoffType[PlayoffType["BO3_FINALS"] = 7] = "BO3_FINALS";
+	PlayoffType[PlayoffType["CUSTOM"] = 8] = "CUSTOM";
+})(PlayoffType || (PlayoffType = {}));
+var CompLevel;
+(function(CompLevel) {
+	CompLevel["EF"] = "ef";
+	CompLevel["QF"] = "qf";
+	CompLevel["SF"] = "sf";
+	CompLevel["F"] = "f";
+})(CompLevel || (CompLevel = {}));
+CompLevel.EF, CompLevel.EF, CompLevel.EF, CompLevel.EF, CompLevel.EF, CompLevel.EF, CompLevel.QF, CompLevel.QF, CompLevel.QF, CompLevel.QF, CompLevel.SF, CompLevel.SF, CompLevel.F, CompLevel.F, CompLevel.F;
+CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F;
+CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.SF, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F, CompLevel.F;
+//#endregion
+//#region src/shared/log/RobotState.ts
+const ENABLED_KEYS = [
+	"/DriverStation/Enabled",
+	"NT:/AdvantageKit/DriverStation/Enabled",
+	"DS:controlWord/enabled",
+	"DS:enabled",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord",
+	"/DSLog/Status/DSDisabled",
+	"RobotEnable",
+	"NT:/DriverStation/ControlWord/enabled",
+	"NT:/FMSInfo/FMSControlData",
+	"RUNNING"
+];
+const AUTONOMOUS_KEYS = [
+	"/DriverStation/RobotMode",
+	"NT:/AdvantageKit/DriverStation/RobotMode",
+	"/DriverStation/Autonomous",
+	"NT:/AdvantageKit/DriverStation/Autonomous",
+	"DS:controlWord/robotMode",
+	"DS:autonomous",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord",
+	"/DSLog/Status/DSTeleop",
+	"RobotMode",
+	"NT:/DriverStation/ControlWord/robotMode",
+	"NT:/FMSInfo/FMSControlData"
+];
+const UTILITY_KEYS = [
+	"/DriverStation/RobotMode",
+	"NT:/AdvantageKit/DriverStation/RobotMode",
+	"/DriverStation/Test",
+	"NT:/AdvantageKit/DriverStation/Test",
+	"DS:controlWord/robotMode",
+	"DS:test",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord",
+	"RobotMode",
+	"NT:/DriverStation/ControlWord/robotMode",
+	"NT:/FMSInfo/FMSControlData"
+];
+const ALLIANCE_KEYS = [
+	"/DriverStation/AllianceStation",
+	"NT:/AdvantageKit/DriverStation/AllianceStation",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord",
+	"NT:/DriverStation/IsRedAlliance",
+	"NT:/FMSInfo/IsRedAlliance",
+	"DS:allianceStation",
+	"AllianceStation"
+];
+const DRIVER_STATION_KEYS = [
+	"/DriverStation/AllianceStation",
+	"NT:/AdvantageKit/DriverStation/AllianceStation",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord",
+	"NT:/DriverStation/StationNumber",
+	"NT:/FMSInfo/StationNumber",
+	"DS:allianceStation",
+	"AllianceStation"
+];
+const SYSTEM_TIME_KEYS = [
+	"/SystemStats/EpochTime",
+	"NT:/AdvantageKit/SystemStats/EpochTime",
+	"/SystemStats/EpochTimeMicros",
+	"NT:/AdvantageKit/SystemStats/EpochTimeMicros",
+	"systemTime"
+];
+const AKIT_TIMESTAMP_KEYS = ["/Timestamp", "NT:/AdvantageKit/Timestamp"];
+const METADATA_KEYS = [
+	"/Metadata",
+	"/RealMetadata",
+	"/ReplayMetadata",
+	"NT:/Metadata",
+	"NT:/AdvantageKit/RealMetadata",
+	"NT:/AdvantageKit/ReplayMetadata"
+];
+const EVENT_KEYS = [
+	"/DriverStation/EventName",
+	"NT:/AdvantageKit/DriverStation/EventName",
+	"DS:/Dscomm/Control/Robot/MatchInfo/EventName",
+	"NT:/DriverStation/EventName",
+	"NT:/FMSInfo/EventName",
+	"NT:/Netcomm/Control/MatchInfo/EventName",
+	"DS:matchInfo/eventName"
+];
+const MATCH_TYPE_KEYS = [
+	"/DriverStation/MatchType",
+	"NT:/AdvantageKit/DriverStation/MatchType",
+	"DS:/Dscomm/Control/Robot/MatchInfo/MatchType",
+	"NT:/DriverStation/MatchType",
+	"NT:/FMSInfo/MatchType",
+	"NT:/Netcomm/Control/MatchInfo/MatchType",
+	"DS:matchInfo/matchType"
+];
+const MATCH_NUMBER_KEYS = [
+	"/DriverStation/MatchNumber",
+	"NT:/AdvantageKit/DriverStation/MatchNumber",
+	"DS:/Dscomm/Control/Robot/MatchInfo/MatchNumber",
+	"NT:/DriverStation/MatchNumber",
+	"NT:/FMSInfo/MatchNumber",
+	"NT:/Netcomm/Control/MatchInfo/MatchNumber",
+	"DS:matchInfo/matchNumber"
+];
+const PROGRAM_START_TIME_KEYS = [
+	"NT:/Robot/ProgramStartTime",
+	"/Robot/ProgramStartTime",
+	"DS:/Dscomm/Control/Robot/ControlData/ControlWord"
+];
+function getEnabledKey(log) {
+	return findKey(log, ENABLED_KEYS);
+}
+function getProgramStartTime(log) {
+	let key = findKey(log, PROGRAM_START_TIME_KEYS);
+	if (!key) return null;
+	let data = log.getNumber(key, -Infinity, Infinity);
+	if (!data || data.timestamps.length === 0) return null;
+	if (key.endsWith("ProgramStartTime")) return data.values[data.values.length - 1] / 1e9;
+	else if (key.endsWith("ControlWord")) return data.timestamps[0];
+	return null;
+}
+function getEnabledData(log) {
+	let enabledKey = getEnabledKey(log);
+	if (!enabledKey) return null;
+	let enabledData = null;
+	if (enabledKey.endsWith("FMSControlData") || enabledKey.endsWith("ControlWord")) {
+		let tempEnabledData = log.getNumber(enabledKey, -Infinity, Infinity);
+		if (tempEnabledData && tempEnabledData.timestamps.length > 0) enabledData = {
+			timestamps: tempEnabledData.timestamps,
+			values: tempEnabledData.values.map((controlWord) => controlWord % 2 === 1)
+		};
+	} else {
+		let tempEnabledData = log.getBoolean(enabledKey, -Infinity, Infinity);
+		if (!tempEnabledData || tempEnabledData.timestamps.length === 0) return null;
+		enabledData = tempEnabledData;
+		if (enabledKey.endsWith("DSDisabled")) enabledData = {
+			timestamps: enabledData.timestamps,
+			values: enabledData.values.map((value) => !value)
+		};
+	}
+	return enabledData;
+}
+function getAutonomousKey(log) {
+	return findKey(log, AUTONOMOUS_KEYS);
+}
+function getAutonomousData(log) {
+	let autonomousKey = getAutonomousKey(log);
+	if (!autonomousKey) return null;
+	let autonomousData = null;
+	if (autonomousKey.endsWith("FMSControlData")) {
+		let tempAutoData = log.getNumber(autonomousKey, -Infinity, Infinity);
+		if (tempAutoData && tempAutoData.timestamps.length > 0) autonomousData = {
+			timestamps: tempAutoData.timestamps,
+			values: tempAutoData.values.map((controlWord) => (controlWord >> 1 & 1) !== 0)
+		};
+	} else if (autonomousKey.endsWith("ControlWord")) {
+		let tempAutoData = log.getNumber(autonomousKey, -Infinity, Infinity);
+		if (tempAutoData && tempAutoData.timestamps.length > 0) autonomousData = {
+			timestamps: tempAutoData.timestamps,
+			values: tempAutoData.values.map((controlWord) => (controlWord >> 1 & 3) === 1)
+		};
+	} else if (autonomousKey.toLowerCase().endsWith("robotmode")) {
+		let tempAutoData = log.getString(autonomousKey, -Infinity, Infinity);
+		if (tempAutoData && tempAutoData.timestamps.length > 0) autonomousData = {
+			timestamps: tempAutoData.timestamps,
+			values: tempAutoData.values.map((text) => text.toLowerCase() === "autonomous")
+		};
+	} else {
+		let tempAutoData = log.getBoolean(autonomousKey, -Infinity, Infinity);
+		if (!tempAutoData || tempAutoData.timestamps.length === 0) return null;
+		autonomousData = tempAutoData;
+		if (autonomousKey.endsWith("DSTeleop")) autonomousData = {
+			timestamps: autonomousData.timestamps,
+			values: autonomousData.values.map((value) => !value)
+		};
+	}
+	return autonomousData;
+}
+function getUtilityKey(log) {
+	return findKey(log, UTILITY_KEYS);
+}
+function getUtilityData(log) {
+	let utilityKey = getUtilityKey(log);
+	if (!utilityKey) return null;
+	let utilityData = null;
+	if (utilityKey.endsWith("FMSControlData")) {
+		let tempUtilityData = log.getNumber(utilityKey, -Infinity, Infinity);
+		if (tempUtilityData && tempUtilityData.timestamps.length > 0) utilityData = {
+			timestamps: tempUtilityData.timestamps,
+			values: tempUtilityData.values.map((controlWord) => (controlWord >> 2 & 1) !== 0)
+		};
+	} else if (utilityKey.endsWith("ControlWord")) {
+		let tempUtilityData = log.getNumber(utilityKey, -Infinity, Infinity);
+		if (tempUtilityData && tempUtilityData.timestamps.length > 0) utilityData = {
+			timestamps: tempUtilityData.timestamps,
+			values: tempUtilityData.values.map((controlWord) => (controlWord >> 1 & 3) === 3)
+		};
+	} else if (utilityKey.toLowerCase().endsWith("robotmode")) {
+		let tempUtilityData = log.getString(utilityKey, -Infinity, Infinity);
+		if (tempUtilityData && tempUtilityData.timestamps.length > 0) utilityData = {
+			timestamps: tempUtilityData.timestamps,
+			values: tempUtilityData.values.map((text) => text.toLowerCase() === "utility" || text.toLowerCase() === "test")
+		};
+	} else {
+		let tempUtilityData = log.getBoolean(utilityKey, -Infinity, Infinity);
+		if (!tempUtilityData || tempUtilityData.timestamps.length === 0) return null;
+		utilityData = tempUtilityData;
+	}
+	return utilityData;
+}
+function getRobotStateRanges(log) {
+	let enabledData = getEnabledData(log);
+	let autoData = getAutonomousData(log);
+	let utilityData = getUtilityData(log);
+	if (enabledData === null) return [];
+	if (getAutonomousKey(log) !== void 0 && autoData === null) return [];
+	if (getUtilityKey(log) !== void 0 && utilityData === null) return [];
+	if (autoData === null) autoData = {
+		timestamps: [],
+		values: []
+	};
+	if (utilityData === null) utilityData = {
+		timestamps: [],
+		values: []
+	};
+	let allTimestamps = [
+		...enabledData.timestamps,
+		...autoData.timestamps,
+		...utilityData.timestamps
+	];
+	allTimestamps = [...new Set(allTimestamps)];
+	allTimestamps.sort((a, b) => Number(a) - Number(b));
+	let combined = [];
+	allTimestamps.forEach((timestamp) => {
+		let enabled = enabledData.values.findLast((_, index) => enabledData.timestamps[index] <= timestamp);
+		let auto = autoData.values.findLast((_, index) => autoData.timestamps[index] <= timestamp);
+		let utility = utilityData.values.findLast((_, index) => utilityData.timestamps[index] <= timestamp);
+		if (enabled === void 0) enabled = false;
+		if (auto === void 0) auto = false;
+		if (utility === void 0) utility = false;
+		combined.push({
+			timestamp,
+			enabled,
+			auto,
+			utility
+		});
+	});
+	let ranges = [];
+	combined.forEach((sample, index) => {
+		let mode = "disabled";
+		if (sample.enabled) if (sample.auto) mode = "auto";
+		else if (sample.utility) mode = "utility";
+		else mode = "teleop";
+		let end = void 0;
+		if (index < combined.length - 1) end = combined[index + 1].timestamp;
+		if (ranges.length > 0 && ranges[ranges.length - 1].mode === mode) ranges[ranges.length - 1].end = end;
+		else ranges.push({
+			start: sample.timestamp,
+			end,
+			mode
+		});
+	});
+	return ranges;
+}
+function getIsRedAlliance(log, time) {
+	let allianceKey = findKey(log, ALLIANCE_KEYS);
+	if (!allianceKey) return false;
+	if (allianceKey.endsWith("ControlWord")) {
+		let tempAllianceData = log.getNumber(allianceKey, time, time);
+		if (tempAllianceData && tempAllianceData.values.length > 0) return (tempAllianceData.values[tempAllianceData.values.length - 1] >> 8 & 15) <= 2;
+	} else if (allianceKey.endsWith("DriverStation/AllianceStation")) {
+		let tempAllianceData = log.getNumber(allianceKey, time, time);
+		if (tempAllianceData && tempAllianceData.values.length > 0) return tempAllianceData.values[tempAllianceData.values.length - 1] <= 3 && tempAllianceData.values[tempAllianceData.values.length - 1] > 0;
+	} else if (allianceKey.endsWith("AllianceStation") || allianceKey.endsWith("allianceStation")) {
+		let tempAllianceData = log.getString(allianceKey, time, time);
+		if (tempAllianceData && tempAllianceData.values.length > 0) return tempAllianceData.values[tempAllianceData.values.length - 1].startsWith("Red");
+	} else {
+		let tempAllianceData = log.getBoolean(allianceKey, time, time);
+		if (tempAllianceData && tempAllianceData.values.length > 0) return tempAllianceData.values[tempAllianceData.values.length - 1];
+	}
+	return false;
+}
+function getDriverStation(log, time) {
+	let dsKey = findKey(log, DRIVER_STATION_KEYS);
+	if (!dsKey) return -1;
+	if (dsKey.endsWith("ControlWord")) {
+		let tempDSData = log.getNumber(dsKey, time, time);
+		if (tempDSData && tempDSData.values.length > 0) {
+			let value = tempDSData.values[tempDSData.values.length - 1];
+			value = value >> 8 & 15;
+			switch (value) {
+				case 0: return 3;
+				case 1: return 4;
+				case 2: return 5;
+				case 3: return 0;
+				case 4: return 1;
+				case 5: return 2;
+			}
+		}
+	} else if (dsKey.endsWith("DriverStation/AllianceStation")) {
+		let tempDSData = log.getNumber(dsKey, time, time);
+		if (tempDSData && tempDSData.values.length > 0) switch (tempDSData.values[tempDSData.values.length - 1]) {
+			case 1: return 3;
+			case 2: return 4;
+			case 3: return 5;
+			case 4: return 0;
+			case 5: return 1;
+			case 6: return 2;
+		}
+	} else if (dsKey.endsWith("StationNumber")) {
+		let tempDSData = log.getNumber(dsKey, time, time);
+		if (tempDSData && tempDSData.values.length > 0) {
+			let value = tempDSData.values[tempDSData.values.length - 1];
+			if (getIsRedAlliance(log, time)) switch (value) {
+				case 1: return 3;
+				case 2: return 4;
+				case 3: return 5;
+			}
+			else switch (value) {
+				case 1: return 0;
+				case 2: return 1;
+				case 3: return 2;
+			}
+		}
+	} else if (dsKey.endsWith("AllianceStation") || dsKey.endsWith("allianceStation")) {
+		let tempDSData = log.getString(dsKey, time, time);
+		if (tempDSData && tempDSData.values.length > 0) switch (tempDSData.values[tempDSData.values.length - 1]) {
+			case "Blue 1": return 0;
+			case "Blue 2": return 1;
+			case "Blue 3": return 2;
+			case "Red 1": return 3;
+			case "Red 2": return 4;
+			case "Red 3": return 5;
+		}
+	}
+	return -1;
+}
+//#endregion
+export { PHOENIX_PREFIX as A, isChildLog as B, LogFieldIterator as C, getURCLKeys as D, getOrDefault as E, extractMergePrefix as F, ProtoDecoder as G, isSchema as H, filterFieldByPrefixes as I, getChildLogExtension as L, PROTO_PREFIX as M, STRUCT_PREFIX as N, logValuesEqual as O, applyKeyPrefix as P, getSchemaType as R, getUtilityKey as S, getLogValueText as T, removeMergePrefix as U, isMergePrefix as V, splitLogKey as W, getEnabledKey as _, ENABLED_KEYS as a, getRobotStateRanges as b, MATCH_TYPE_KEYS as c, SYSTEM_TIME_KEYS as d, UTILITY_KEYS as f, getEnabledData as g, getDriverStation as h, DRIVER_STATION_KEYS as i, PHOTON_PREFIX as j, searchFields as k, METADATA_KEYS as l, getAutonomousKey as m, ALLIANCE_KEYS as n, EVENT_KEYS as o, getAutonomousData as p, AUTONOMOUS_KEYS as r, MATCH_NUMBER_KEYS as s, AKIT_TIMESTAMP_KEYS as t, PROGRAM_START_TIME_KEYS as u, getIsRedAlliance as v, TYPE_KEY as w, getUtilityData as x, getProgramStartTime as y, getStructuredTypeFromRaw as z };

@@ -1,0 +1,49 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+/*
+  Added to the hub page by the web build's preload shim (www/hub.html itself is unchanged).
+  The hub runs with the browser title bar ("lite" platform); these rules bring back the
+  Window menu button (pop-outs) that SolversScope Lite hides.
+*/
+
+body.fancy-title-bar-lite div.title-bar-menu {
+  max-width: 250px; /* as on desktop Windows (www/hub.css); Lite limits it to 180px for five buttons */
+}
+
+body.fancy-title-bar-lite div.title-bar-menu .hide-lite {
+  display: table-cell;
+}
+
+/*
+  The menu bar sits above the sidebar. On the desktop the app menus are native, but here they
+  are the only way to most commands, so a hidden sidebar (View > Toggle Sidebar, and narrow
+  windows start that way: web/src/host/responsive.ts) keeps the menu bar at the top left and the
+  title moves right. With the sidebar shown nothing changes (the extra terms are 0). On a phone
+  the bar is narrower than its buttons and scrolls sideways (hub.css: overflow-x auto).
+  The hub centres the bar on "left" (translate -50%), hence half the width plus a margin.
+*/
+body.fancy-title-bar-lite {
+  --web-menu-width: max(120px, min(250px, 100vw - 240px));
+}
+
+body.fancy-title-bar-lite div.title-bar-menu {
+  left: calc(var(--side-bar-width) * 0.5 + (1 - var(--show-side-bar)) * (var(--web-menu-width) / 2 + 8px));
+  width: max(calc(var(--side-bar-width) - 20px), calc((1 - var(--show-side-bar)) * var(--web-menu-width)));
+}
+
+body.fancy-title-bar-lite div.title-bar-text {
+  left: calc(var(--side-bar-width) + 20px + (1 - var(--show-side-bar)) * var(--web-menu-width));
+}
+
+/* Touch screens: a wider edge to double-tap (shows / hides the sidebar) */
+@media (pointer: coarse) {
+  div.side-bar-handle {
+    width: calc(28px - (var(--show-side-bar) * 10px));
+  }
+}

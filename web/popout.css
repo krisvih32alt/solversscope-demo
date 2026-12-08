@@ -1,0 +1,47 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+/* Pop-out windows (www/satellite.html): menus and the Edit FOV popup (web/src/popout/popout.ts) */
+
+div.menu-anchor {
+  position: fixed;
+  pointer-events: none;
+}
+
+div.pointer-block {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+div.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+iframe.popup-frame {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 11;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--ss-border-strong, #ababab);
+  border-radius: var(--ss-radius, 10px);
+  box-shadow: 0 1px 35px rgba(0, 0, 0, 0.5);
+  background-color: var(--ss-window, #fff);
+}
+
+body > div[id^="renderer"] {
+  transition: filter 0.3s;
+}
+
+body.background > div[id^="renderer"] {
+  pointer-events: none;
+  filter: brightness(50%);
+}

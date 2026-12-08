@@ -1,0 +1,67 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+html,
+body {
+  margin: 0;
+  background: var(--ss-window, #fff);
+  color: var(--ss-text, #222);
+  font-family: var(--ss-font-body, sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+body {
+  padding: 18px 24px 28px;
+}
+
+h1 {
+  font-family: var(--ss-font-display, sans-serif);
+  font-size: 20px;
+  margin: 0 0 10px;
+  color: var(--ss-accent-ink, inherit);
+}
+
+h2 {
+  font-family: var(--ss-font-mono, monospace);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 22px 0 6px;
+  color: var(--ss-text-dim, #666);
+}
+
+p,
+li {
+  color: var(--ss-text, #222);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ss-border, #ddd);
+}
+
+th {
+  font-weight: 600;
+}
+
+code {
+  font-family: var(--ss-font-mono, monospace);
+  font-size: 12px;
+  background: var(--ss-surface-2, #eee);
+  padding: 1px 4px;
+}

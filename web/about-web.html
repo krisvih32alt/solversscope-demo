@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'" />
+    <script src="../bundles/web-preload.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About the web version of SolversScope</title>
+    <link rel="stylesheet" href="../www/solvers-theme.css" />
+    <link rel="stylesheet" href="about-web.css" />
+  </head>
+  <body>
+    <h1>SolversScope in your browser</h1>
+    <p>
+      This is the same SolversScope as the desktop app: the same tabs, simulators, log formats and layouts. It runs
+      entirely in this browser tab. Your logs are read on this computer and are never uploaded.
+    </p>
+
+    <h2>Which browser?</h2>
+    <table>
+      <tr>
+        <th></th>
+        <th>Chrome, Edge (and other Chromium browsers)</th>
+        <th>Firefox, Safari</th>
+      </tr>
+      <tr>
+        <td>Open logs, all tabs, simulators, multiplayer, layouts, export</td>
+        <td>Yes</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Live connection to a robot (NetworkTables, AdvantageKit, Systemcore, FTC Dashboard)</td>
+        <td>Yes, after you allow local network access once</td>
+        <td>No: these browsers block secure pages from reaching the robot's network</td>
+      </tr>
+      <tr>
+        <td>Save dialogs, remembered folders, "Watch sim folder", custom assets folder</td>
+        <td>Yes</td>
+        <td>Files are downloaded instead; folders are picked again each visit</td>
+      </tr>
+      <tr>
+        <td>Video tab (MP4, MOV, M4V, WebM, MKV)</td>
+        <td>Yes</td>
+        <td>Yes, in current versions (Firefox 130+, Safari 17+), for the codecs the browser decodes</td>
+      </tr>
+    </table>
+
+    <h2>Videos</h2>
+    <p>
+      The Video tab takes each frame out of the video inside this browser and keeps it in the browser's storage
+      while the tab is open (they are deleted afterwards). The desktop app uses FFmpeg and opens every format; here
+      it's MP4, MOV, M4V, WebM and MKV with the codecs the browser decodes (H.264 everywhere). Convert other videos to
+      MP4 first. Frames are shown through SolversScope's offline service worker, so the Video tab doesn't work in a
+      private window or right after a hard reload (reload normally). Auto-sync reads the match timer like the desktop
+      app does.
+    </p>
+
+    <h2>Phones and tablets</h2>
+    <p>
+      SolversScope opens on phones and tablets too. In a narrow window it starts with the sidebar hidden so the tab
+      gets the whole screen; the menu bar stays at the top left (swipe it sideways for Window and Help). Show the
+      sidebar with View &rsaquo; Toggle Sidebar or a double tap on the left edge. It's built for a mouse and keyboard,
+      so a laptop is still the best fit.
+    </p>
+
+    <h2>Connecting to the robot</h2>
+    <p>
+      The first time you connect (File &rsaquo; Connect to Robot), the browser asks to let this site
+      <strong>access devices on your local network</strong>. Choose <strong>Allow</strong>. If you chose Block by
+      mistake, click the icon left of the address bar, open the site settings and set
+      <em>Local network access</em> to Allow, then connect again.
+    </p>
+
+    <h2>Desktop app only</h2>
+    <p>A web page can't open raw network sockets or run programs on your computer, so these need the desktop app:</p>
+    <ul>
+      <li><strong>RLOG Server live mode</strong> (raw TCP). Use the NetworkTables (AdvantageKit) live mode instead.</li>
+      <li><strong>Phoenix Diagnostics</strong> (the Phoenix server allows no web pages). Use Phoenix Tuner X.</li>
+      <li><strong>Download Logs</strong> (SSH). Copy the logs to this computer and open them.</li>
+      <li><strong>.hoot logs</strong> (need CTRE's owlet program). Convert them to .wpilog with Phoenix Tuner X.</li>
+      <li>
+        <strong>Run autos</strong> in the run picker (runs Gradle in the robot code repo). Run
+        <code>./gradlew :TeamCode:simAuto -Pauto=AutoMax</code> yourself, then open the run or use "Watch sim folder".
+      </li>
+      <li><strong>Cinematic rendering and its control server</strong> (needs a local server and ffmpeg).</li>
+    </ul>
+
+    <h2>Fields and robot models</h2>
+    <p>
+      The Evergreen fields and the team's robot CAD are built in. The official 2026-27 FTC field and the BioBuzz
+      simulator field are not hosted on this site. On the first visit the official field downloads from FIRST's own
+      source (AdvantageScopeAssets); add the zips to the notice that appears (or App &rsaquo; Get the Official Field), and
+      SolversScope makes the simulator field and HIVE models from it in this browser. They stay in this browser until
+      you clear its site data.
+    </p>
+
+    <h2>Where things are kept</h2>
+    <p>
+      Preferences, layouts and the fields and models you add are kept in this browser's storage for this site.
+      Clearing the site's data (or browsing privately) removes them. Use File &rsaquo; Export Layout to keep a layout.
+    </p>
+
+    <h2>Offline</h2>
+    <p>
+      After the first visit SolversScope opens without internet (useful at competitions). App &rsaquo; Make Available
+      Offline downloads everything ahead of time. Multiplayer and the leaderboard need internet, as on the desktop.
+    </p>
+
+    <h2>Privacy</h2>
+    <p>
+      Nothing about you or your logs is sent anywhere. The only network use is the same as the desktop app: Drive
+      Sim multiplayer and the leaderboard (the team's own servers), and connections to your robot. The web version
+      does not send the desktop app's one-time install count.
+    </p>
+
+    <h2>Keyboard</h2>
+    <p>
+      Browsers keep Ctrl+N, Ctrl+T and Ctrl+W for themselves, so <strong>Close Tab is Ctrl+Shift+E</strong> here
+      (Ctrl+W in the desktop app) and New Window / New Pop-Out are in the menus. Every other shortcut is the same.
+    </p>
+  </body>
+</html>

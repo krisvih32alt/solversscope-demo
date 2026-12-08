@@ -1,0 +1,69 @@
+<!--
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+-->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0a06" />
+    <meta name="solversscope-version" content="1.0.1-202612080402" />
+    <meta name="solversscope-build" content="636a60e635256285" />
+    <meta name="description" content="SolversScope: robot log viewer, live telemetry and field simulation for FTC teams, in your browser." />
+    <title>SolversScope</title>
+    <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <script src="bundles/web-preload.js"></script>
+    <link rel="stylesheet" href="www/global.css" />
+    <link rel="stylesheet" href="www/loadingAnimation.css" />
+    <link rel="stylesheet" href="www/solvers-theme.css" />
+    <link rel="stylesheet" href="web/popups.css" />
+    <link rel="stylesheet" href="web/menus.css" />
+    <link rel="stylesheet" href="web/host.css" />
+    <script type="module" src="bundles/web-host.js"></script>
+  </head>
+
+  <body>
+    <noscript>SolversScope needs JavaScript. Turn it on for this site, or use the desktop app.</noscript>
+
+    <div class="too-small" hidden>
+      <div>
+        <img class="icon" src="www/symbols/settingsoverscan.svg" alt="" />
+        <div class="text">Not enough space, please make the window larger.</div>
+      </div>
+    </div>
+
+    <div class="side-bar-loading-background"></div>
+    <div class="viewer-loading">
+      <div class="loading">
+        <div class="loading-bar"></div>
+        <div class="loading-bar"></div>
+        <div class="loading-bar"></div>
+        <div class="loading-bar"></div>
+        <div class="loading-bar"></div>
+      </div>
+    </div>
+
+    <iframe
+      class="hub-frame"
+      title="SolversScope"
+      allow="local-network-access; local-network; loopback-network; fullscreen; gamepad; clipboard-read; clipboard-write"
+    ></iframe>
+    <div class="popup-backdrop" hidden></div>
+    <iframe class="popup-frame" title="Dialog" hidden></iframe>
+    <div class="pointer-block" hidden></div>
+    <div class="menu-anchor"></div>
+    <div class="web-banner-area"></div>
+  </body>
+</html>

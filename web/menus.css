@@ -1,0 +1,73 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics & FTC Team 23511 Seattle Solvers
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+/* Popup menus (tiny-popup-menu, styled after SolversScope Lite): the host page and pop-out windows */
+
+.popup-menu {
+  min-width: 150px;
+  z-index: 9999;
+}
+
+.popup-menu .popup-menu--container .popup-menu--submenu .popup-menu--submenu-arrow svg {
+  width: 12px;
+  height: 12px;
+}
+
+.popup-menu .disabled {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.popup-menu .popup-menu--container {
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  .popup-menu .popup-menu--submenu-content,
+  .popup-menu .popup-menu--container {
+    background: var(--ss-surface, #191919);
+    border: 1px solid var(--ss-border, #3a3a3a);
+    box-shadow: 0 1px 14px rgba(0, 0, 0, 0.8);
+  }
+
+  .popup-menu .popup-menu--container {
+    color: var(--ss-text, #b1b1b1);
+  }
+
+  .popup-menu .popup-menu--container .popup-menu--submenu:focus,
+  .popup-menu .popup-menu--container .popup-menu--submenu:active,
+  .popup-menu .popup-menu--container .popup-menu--submenu:hover,
+  .popup-menu .popup-menu--container .popup-menu--item:focus,
+  .popup-menu .popup-menu--container .popup-menu--item:active,
+  .popup-menu .popup-menu--container .popup-menu--item:hover {
+    background: var(--ss-surface-3, #000000);
+    color: var(--ss-accent-ink, inherit);
+  }
+
+  .popup-menu .popup-menu--container .popup-menu--item-separator {
+    background-color: var(--ss-border, #2b2b2b);
+  }
+
+  .popup-menu.popup-menu--show-arrow.popup-menu--show-arrow-top:after {
+    border-bottom: 10px solid var(--ss-border, #3a3a3a);
+  }
+
+  .popup-menu.popup-menu--show-arrow.popup-menu--show-arrow-top:before {
+    border-bottom: 8px solid var(--ss-surface, #191919);
+  }
+
+  .popup-menu.popup-menu--show-arrow.popup-menu--show-arrow-bottom:after {
+    border-top: 10px solid var(--ss-border, #3a3a3a);
+  }
+
+  .popup-menu.popup-menu--show-arrow.popup-menu--show-arrow-bottom:before {
+    border-top: 8px solid var(--ss-surface, #191919);
+  }
+}
