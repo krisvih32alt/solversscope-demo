@@ -69,7 +69,7 @@
 	}
 	//#endregion
 	//#region web/src/sw/sw.ts
-	const BUILD = "219389495828e12a";
+	const BUILD = "82e605ea8069c432";
 	const CACHE_PREFIX = "solversscope-build-";
 	const SCOPE = new URL(self.registration.scope);
 	const BASE_PATH = SCOPE.pathname.endsWith("/") ? SCOPE.pathname : SCOPE.pathname + "/";
@@ -195,20 +195,44 @@
 	}
 	async function downloadVerified(file) {
 		const url = BASE_PATH + encodePath(file.path);
-		const attempts = [[url, "no-cache"], [url + "?v=219389495828e12a", "reload"]];
-		for (const [target, cacheMode] of attempts) try {
-			const response = await fetch(target, {
-				cache: cacheMode,
-				credentials: "same-origin"
-			});
-			if (!response.ok) continue;
-			const body = await response.arrayBuffer();
-			if (body.byteLength === file.size && await sha256Prefix(body) === file.hash) return storedResponse(body, file.path, response.headers.get("Content-Type"));
-		} catch {}
-		throw new Error("Could not download " + file.path + " for build 219389495828e12a");
+		const attempts = [
+			[
+				url,
+				"no-cache",
+				0
+			],
+			[
+				url + "?v=82e605ea8069c432",
+				"reload",
+				500
+			],
+			[
+				url + "?v=82e605ea8069c432",
+				"reload",
+				2e3
+			],
+			[
+				url + "?v=82e605ea8069c432",
+				"reload",
+				5e3
+			]
+		];
+		for (const [target, cacheMode, delay] of attempts) {
+			if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+			try {
+				const response = await fetch(target, {
+					cache: cacheMode,
+					credentials: "same-origin"
+				});
+				if (!response.ok) continue;
+				const body = await response.arrayBuffer();
+				if (body.byteLength === file.size && await sha256Prefix(body) === file.hash) return storedResponse(body, file.path, response.headers.get("Content-Type"));
+			} catch {}
+		}
+		throw new Error("Could not download " + file.path + " for build 82e605ea8069c432");
 	}
 	async function fetchManifest() {
-		const response = await fetch(BASE_PATH + "build-manifest.json?v=219389495828e12a", {
+		const response = await fetch(BASE_PATH + "build-manifest.json?v=82e605ea8069c432", {
 			cache: "no-store",
 			credentials: "same-origin"
 		});
@@ -235,11 +259,12 @@
 		}
 		return reusable;
 	}
-	async function cacheFiles(files, progress) {
+	async function cacheFiles(files, progress, tolerant = false) {
 		const cache = await caches.open(cacheName(BUILD));
 		const reusable = await findReusable();
 		const total = files.reduce((sum, file) => sum + file.size, 0);
 		let done = 0;
+		const skipped = [];
 		const queue = [...files];
 		const worker = async () => {
 			while (queue.length > 0) {
@@ -248,20 +273,38 @@
 				if (!await cache.match(key)) {
 					const previous = reusable.get(file.path + "\n" + file.hash);
 					const copy = previous ? await previous.cache.match(key) : void 0;
-					await cache.put(key, copy ?? await downloadVerified(file));
+					try {
+						await cache.put(key, copy ?? await downloadVerified(file));
+					} catch (error) {
+						if (!tolerant) throw error;
+						skipped.push(file);
+					}
 				}
 				done += file.size;
 				progress?.(done, total);
 			}
 		};
 		await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, worker));
+		return skipped;
+	}
+	let filling = null;
+	function fillShell() {
+		filling ??= (async () => {
+			const manifest = await readManifest(BUILD);
+			if (manifest === null) return;
+			const offline = await getSetting("offline", false);
+			await cacheFiles(manifest.files.filter((file) => offline || isShellFile(file.path)), void 0, true);
+		})().catch(() => {}).finally(() => {
+			filling = null;
+		});
+		return filling;
 	}
 	self.addEventListener("install", (event) => {
 		event.waitUntil((async () => {
 			const manifest = await fetchManifest();
 			const cache = await caches.open(cacheName(BUILD));
 			const offline = await getSetting("offline", false);
-			await cacheFiles(manifest.files.filter((file) => offline || isShellFile(file.path)));
+			await cacheFiles(manifest.files.filter((file) => offline || isShellFile(file.path)), void 0, true);
 			await cache.put(keyFor(MANIFEST), storedResponse(new TextEncoder().encode(JSON.stringify(manifest)).buffer, MANIFEST, "application/json"));
 		})());
 	});
@@ -450,8 +493,10 @@
 		const port = event.ports[0];
 		const reply = (data) => port?.postMessage(data);
 		if (message?.type === "activate-update") self.skipWaiting();
-		else if (message?.type === "status") event.waitUntil(status().then(reply));
-		else if (message?.type === "set-offline") event.waitUntil(setOffline(message.enabled, reply));
+		else if (message?.type === "status") {
+			event.waitUntil(status().then(reply));
+			event.waitUntil(fillShell());
+		} else if (message?.type === "set-offline") event.waitUntil(setOffline(message.enabled, reply));
 		else if (message?.type === "claim") event.waitUntil(self.clients.claim().then(() => reply({ type: "claimed" })));
 	});
 	async function status() {

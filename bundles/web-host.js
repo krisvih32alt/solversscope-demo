@@ -4,10 +4,10 @@
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
 import { i as mergePreferences, n as getLiveModeName, t as DEFAULT_PREFS } from "./chunk/Preferences-V8eaWBZe.js";
-import { i as Distribution, n as COPYRIGHT, r as DISTRIBUTION, t as BUILD_DATE } from "./chunk/buildConstants-CKWu61Cj.js";
+import { i as Distribution, n as COPYRIGHT, r as DISTRIBUTION, t as BUILD_DATE } from "./chunk/buildConstants-D3_xkFkO.js";
 import { n as LineGraphFilter_default, t as Units } from "./chunk/units-BF5kJkqA.js";
 import { o as checkArrayType, u as formatDate } from "./chunk/util-BgHlotQN.js";
-import { a as getNewTabTypes, i as getDefaultTabTitle, o as getTabAccelerator, r as TabType_default, s as getTabIcon, t as Field2dCameraMode } from "./chunk/Field2dCameraMode-Bw4Kq2ZC.js";
+import { a as getNewTabTypes, i as getDefaultTabTitle, o as getTabAccelerator, r as TabType_default, s as getTabIcon, t as Field2dCameraMode } from "./chunk/Field2dCameraMode-alg72JTJ.js";
 import { i as ensureThemeContrast } from "./chunk/Colors-B1I1agdB.js";
 import { i as DEFAULT_DRIVER_STATIONS_FTC, l as WorkerManager, r as DEFAULT_DRIVER_STATIONS_FRC } from "./chunk/SolversScopeAssets-DAe0R2U7.js";
 import { a as ALT, c as closeMenu, d as withShortcut, i as withBuild, l as initMenus, n as initPopups, o as MODIFIER, r as openPopupWindow, s as checked, t as closePopupWindow, u as openMenu } from "./chunk/popups-33dvtVr0.js";
@@ -3787,7 +3787,10 @@ function hasServiceWorker$1() {
 	return navigator.serviceWorker?.controller !== null && navigator.serviceWorker?.controller !== void 0;
 }
 let waitingForWorker = false;
+let waitingNotice = null;
 navigator.serviceWorker?.addEventListener("controllerchange", () => {
+	waitingNotice?.close();
+	waitingNotice = null;
 	if (!waitingForWorker) return;
 	waitingForWorker = false;
 	reloadAssets();
@@ -3797,6 +3800,12 @@ async function storedSources() {
 	if (folders.length > 0 && !hasServiceWorker$1()) {
 		if (!waitingForWorker) navigator.serviceWorker?.ready.then((registration) => registration.active?.postMessage({ type: "claim" }));
 		waitingForWorker = true;
+		waitingNotice ??= showBanner({
+			kind: "assets-waiting",
+			title: "Getting SolversScope ready",
+			text: "Saving the app in this browser for offline use. Your added fields and models appear as soon as that's done.",
+			progress: null
+		});
 		return [];
 	}
 	return folders.map((folder) => {
@@ -5092,6 +5101,31 @@ let offlineBusy = false;
 let reloadOnControllerChange = false;
 let updateShown = false;
 const supported = "serviceWorker" in navigator && window.isSecureContext;
+function watchFirstInstall(registration) {
+	if (registration.active !== null) return;
+	const watch = (worker) => {
+		worker?.addEventListener("statechange", () => {
+			if (worker.state !== "redundant" || registration.active !== null) return;
+			const notice = showBanner({
+				kind: "offline-failed",
+				title: "SolversScope couldn't finish setting up",
+				text: "Its offline support didn't install (the connection may have dropped). Until it does, fields and models added to this browser won't show.",
+				buttons: [{
+					label: "Try Again",
+					default: true,
+					onClick: () => {
+						notice.close();
+						registration.update().then(() => watch(registration.installing), () => location.reload());
+					}
+				}, {
+					label: "Reload Page",
+					onClick: () => location.reload()
+				}]
+			});
+		});
+	};
+	watch(registration.installing ?? registration.waiting);
+}
 function megabytes(bytes) {
 	return (bytes / 1024 / 1024).toFixed(0) + " MB";
 }
@@ -5290,6 +5324,7 @@ function initOffline() {
 				scope: APP_BASE,
 				updateViaCache: "none"
 			});
+			watchFirstInstall(registration);
 			watchForUpdates(registration);
 			const ready = await navigator.serviceWorker.ready;
 			if (ready.active) offlineEnabled = (await ask(ready.active, { type: "status" })).offline;

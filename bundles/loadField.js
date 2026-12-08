@@ -3,8 +3,8 @@
 // Use of this source code is governed by a BSD
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
-import { E as Group, S as Color, m as rotationSequenceToQuaternion, r as optimizeGeometries, rt as Object3D, ut as Quaternion, xt as Vector3 } from "./chunk/Field3dRendererImpl-C36ss6Wx.js";
-import { n as GLTFLoader, t as prepareTransfer } from "./chunk/prepareTransfer-CZY0NFO2.js";
+import { E as Group, S as Color, m as rotationSequenceToQuaternion, r as optimizeGeometries, rt as Object3D, ut as Quaternion, xt as Vector3 } from "./chunk/Field3dRendererImpl-GOlntsWD.js";
+import { n as GLTFLoader, t as prepareTransfer } from "./chunk/prepareTransfer-DjzkKTWN.js";
 //#region src/shared/renderers/field3d/workers/loadField.ts
 self.onmessage = (event) => {
 	self.onmessage = null;

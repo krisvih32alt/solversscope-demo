@@ -13,7 +13,7 @@ var Distribution;
 })(Distribution || (Distribution = {}));
 const DISTRIBUTION = Distribution.Solvers;
 const IS_LITE = DISTRIBUTION === Distribution.Lite || DISTRIBUTION === Distribution.LiteDS;
-const BUILD_DATE = "2026-12-08T04:18:26.218Z";
+const BUILD_DATE = "2026-12-08T05:05:24.122Z";
 const COPYRIGHT = "Copyright © 2021-2026 FTC Team 23511 Seattle Solvers";
 //#endregion
 export { IS_LITE as a, Distribution as i, COPYRIGHT as n, DISTRIBUTION as r, BUILD_DATE as t };

@@ -3,7 +3,7 @@
 // Use of this source code is governed by a BSD
 // license that can be found in the LICENSE file
 // at the resources directory of this application.
-import { a as IS_LITE } from "./chunk/buildConstants-CKWu61Cj.js";
+import { a as IS_LITE } from "./chunk/buildConstants-D3_xkFkO.js";
 //#region src/licenses.json
 var licenses_default = [
 	{
